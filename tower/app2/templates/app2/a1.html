@@ -1,0 +1,740 @@
+{% extends "app2/base.html" %}
+{% load static %}  <!-- Load static here too for good measure -->
+
+{% block title %}Home - Material Matrix Viewer{% endblock %}
+
+{% block extra_css %}
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script type="module" src="https://unpkg.com/@google/model-viewer/dist/model-viewer.min.js"></script>
+
+    
+    <style>
+    .container-wrapper {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 30px;
+        margin: -20px auto;
+        font-family: Arial, sans-serif;
+        box-sizing: border-box;
+        width: 85%;
+        max-width: 1400px;
+        margin-left: 50px;
+    }
+
+    .form {
+        width: 90%;
+        max-width: 700px;
+        background: #f9f9f9;
+        padding: 30px;
+        margin-bottom: 40px;
+        border-radius: 12px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12);
+    }
+
+    .form-group {
+        margin-bottom: 25px;
+    }
+
+    .form-group label {
+        display: block;
+        margin-bottom: 12px;
+        font-weight: 600;
+        color: #333;
+        font-size: 18px;
+    }
+
+    #model-checkboxes {
+        max-height: 300px;
+        overflow-y: auto;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        padding: 10px;
+        background: white;
+    }
+
+    .checkbox-item {
+        margin-bottom: 8px;
+        padding: 8px;
+        border-radius: 6px;
+        transition: all 0.2s;
+    }
+
+    .checkbox-item:hover {
+        background-color: #f0f0f0;
+        transform: translateX(3px);
+    }
+
+    .checkbox-item label {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        cursor: pointer;
+        font-weight: normal;
+        color: #444;
+        font-size: 16px;
+    }
+
+    .checkbox-item input[type="checkbox"] {
+        width: 20px;
+        height: 20px;
+        cursor: pointer;
+    }
+
+    button#compare-btn {
+        width: 100%;
+        padding: 15px 0;
+        background-color: #1252a7;
+        color: #fff;
+        border: none;
+        border-radius: 8px;
+        font-size: 18px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        margin-top: 10px;
+    }
+
+    button#compare-btn:hover {
+        background-color: #0056b3;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0, 123, 255, 0.3);
+    }
+
+    /* Updated models-viewer grid for 2 assemblies side by side */
+    .models-viewer {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr); /* Always 2 columns */
+        gap: 30px;
+        width: 100%;
+        margin-bottom: 40px;
+        justify-items: center;
+    }
+
+    .viewer-box {
+        background: rgb(19, 18, 18);
+        border-radius: 12px;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.15);
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        height: 350px;
+        width: 100%;
+        max-width: 400px;
+        transition: all 0.3s ease;
+    }
+
+    .viewer-box:hover {
+        transform: translateY(-8px);
+        box-shadow: 0 12px 24px rgba(0, 0, 0, 0.2);
+    }
+
+    .model-dimensions {
+        padding: 12px;
+        font-size: 16px;
+        background-color: #f1f1f1;
+        border-top: 1px solid #ddd;
+        color: #333;
+        line-height: 1.6;
+    }
+
+    model-viewer {
+        width: 100%;
+        height: 80%;
+        flex-grow: 1;
+    }
+
+    #comparison-result {
+        margin-top: 40px;
+        width: 80%;
+        background: #e9f7ef;
+        padding: 30px;
+        border-radius: 12px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+        font-size: 16px;
+    }
+
+    #comparison-result h3 {
+        margin-top: 0;
+        color: #2c3e50;
+        font-size: 22px;
+        margin-bottom: 20px;
+    }
+
+    #comparison-result table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 20px 0;
+    }
+
+    #comparison-result th {
+        background-color: #1252a7;
+        color: white;
+        padding: 12px 15px;
+        text-align: center;
+        font-size: 16px;
+    }
+
+    #comparison-result td {
+        padding: 12px 15px;
+        border-bottom: 1px solid #ddd;
+        font-size: 15px;
+    }
+
+    #comparison-result tr:nth-child(even) {
+        background-color: #f2f2f2;
+    }
+
+    .add-btn {
+    display: inline-block;
+    padding: 8px 15px;
+    background-color: #1252a7;
+    color: white;
+    text-decoration: none;
+    border-radius: 6px;
+    font-weight: 600;
+    transition: all 0.3s ease;
+    margin-right:580px;
+    margin-bottom:10px;
+}
+
+.add-btn:hover {
+    background-color: #0f41aa;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(40, 88, 176, 0.3);
+}
+
+
+    /* Responsive adjustments */
+    @media (max-width: 992px) {
+        .container-wrapper {
+            padding: 25px;
+            margin: 30px auto;
+        }
+        
+        .form {
+            padding: 25px;
+        }
+        
+        .models-viewer {
+            gap: 25px;
+        }
+        
+        .viewer-box {
+            height: 400px;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .container-wrapper {
+            padding: 20px;
+            margin: 20px auto;
+            width: 98%;
+            margin-left: 0;
+        }
+        
+        .form {
+            padding: 20px;
+            max-width: 100%;
+        }
+        
+        /* Switch to single column on small screens */
+        .models-viewer {
+            grid-template-columns: 1fr;
+        }
+        
+        .viewer-box {
+            height: 350px;
+            max-width: 100%;
+        }
+        
+        #model-checkboxes {
+            max-height: 250px;
+        }
+        
+        .form-group label,
+        .checkbox-item label {
+            font-size: 16px;
+        }
+        
+        button#compare-btn {
+            font-size: 16px;
+            padding: 12px 0;
+        }
+    }
+
+    @media (min-width: 1600px) {
+        .container-wrapper {
+            max-width: 1500px;
+        }
+        
+        .viewer-box {
+            max-width: 450px;
+        }
+    }
+
+    .popup-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0, 0, 0, 0.5);
+        display: none;
+        justify-content: center;
+        align-items: center;
+        z-index: 2000;
+        margin-top: 20px;
+    }
+    
+    .popup {
+        background-color: white;
+        padding: 20px;
+        border-radius: 10px;
+        text-align: center;
+        width: 400px;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        position: relative;
+    }
+    
+    .popup-header {
+        background-color: #ffec00;
+        color: black;
+        font-size: 14px;
+        padding: 10px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+    
+    .popup-close {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        cursor: pointer;
+        font-size: 24px;
+        color: black;
+    }
+    
+    .popup-btn.blue {
+        background-color: #1252a7;
+        color: white;
+        padding: 10px 20px;
+        border: none;
+        cursor: pointer;
+        border-radius: 5px;
+        font-size: 16px;
+        transition: background-color 0.3s ease;
+        margin-top: 10px;
+    }
+    
+    .popup-btn.red {
+        background-color: red;
+        color: white;
+        padding: 10px 20px;
+        border: none;
+        cursor: pointer;
+        border-radius: 5px;
+        font-size: 16px;
+        transition: background-color 0.3s ease;
+        margin-top: 10px;
+    }
+    
+    .popup-btn:hover {
+        opacity: 0.9;
+    }
+</style>
+
+{% endblock %}
+
+{% block content %}
+
+    <div class="container-wrapper">
+    <div class="button-container">
+        <a href="{% url 'add_glb_model' %}" class="add-btn">Add Part</a>
+    </div>
+    <div class="form">
+        <div class="form-group">
+            <label>Select Parts to Compare</label>
+            <div id="model-checkboxes">
+                {% for model in glb_models %}
+                    <div class="checkbox-item">
+                        <label>
+                            <input type="checkbox" class="model-checkbox" value="{{ model.id }}" 
+                                   data-url="{% if model.glb_file %}{{ model.glb_file.url }}{% endif %}" 
+                                   data-has-glb="{% if model.glb_file %}true{% else %}false{% endif %}">
+                            {{ model.name }}
+                            {% if not model.glb_file %}(No 3D Model){% endif %}
+                        </label>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <button id="compare-btn">Compare Selected Parts</button>
+    </div>
+
+    <div class="models-viewer" id="models-viewer-container">
+        <!-- Dynamic viewer boxes will be added here -->
+    </div>
+
+    <div id="comparison-result">
+    </div>
+</div>
+
+<div class="popup-overlay" id="popup-overlay1">
+    <div class="popup" id="popup1">
+        <div class="popup-header">
+            <span class="popup-close" id="popup-close1">&times;</span>
+            <h3>All parts in assembly ‘XXXXX’ fit</h3>
+        </div>
+        <button class="popup-btn blue" id="finish-btn">Finish</button>
+    </div>
+</div>
+
+<div class="popup-overlay" id="popup-overlay2" style="display: none;">
+    <div class="popup" id="popup2">
+        <div class="popup-header">
+            <span class="popup-close" id="popup-close2">&times;</span>
+            <h3>View report for parts in assembly ‘XXXXX’ that do not fit?</h3>
+        </div>
+        <button class="popup-btn blue" id="yes-btn">Yes</button>
+        <button class="popup-btn red" id="cancel-btn">Cancel</button> 
+    </div>
+</div>
+
+    
+{% endblock %}
+
+{% block extra_js %}
+
+    <script>
+        // Get elements
+        const selectAssembly = document.getElementById("select-assembly");
+        const popupOverlay1 = document.getElementById("popup-overlay1");
+        const popupOverlay2 = document.getElementById("popup-overlay2");
+        const popupClose1 = document.getElementById("popup-close1");
+        const popupClose2 = document.getElementById("popup-close2");
+        const finishBtn = document.getElementById("finish-btn");
+    
+        // Show first popup on dropdown focus
+        selectAssembly.addEventListener("focus", function() {
+            popupOverlay1.style.display = "flex";
+        });
+    
+        // Close first popup
+        popupClose1.addEventListener("click", function() {
+            popupOverlay1.style.display = "none";
+        });
+    
+        // Close second popup
+        popupClose2.addEventListener("click", function() {
+            popupOverlay2.style.display = "none";
+        });
+    
+        // Show second popup on "Finish" button click
+        finishBtn.addEventListener("click", function() {
+            popupOverlay1.style.display = "none";  // Hide the first popup
+            popupOverlay2.style.display = "flex";  // Show the second popup
+        });
+    
+        // Additional close for outside click
+        window.addEventListener("click", function(event) {
+            if (event.target === popupOverlay1) {
+                popupOverlay1.style.display = "none";
+            }
+            if (event.target === popupOverlay2) {
+                popupOverlay2.style.display = "none";
+            }
+        });
+    </script>
+    
+    <script>
+        // Helper function to handle file selection and image display
+        function handleFileSelection(event) {
+            const files = event.target.files;
+            if (files.length > 0) {
+                const imageContainer = document.createElement('div');
+                for (let file of files) {
+                    const imgElement = document.createElement('img');
+                    imgElement.src = URL.createObjectURL(file);  
+                    imgElement.style.width = '100px';  
+                    imageContainer.appendChild(imgElement);
+                }
+                document.body.appendChild(imageContainer);  
+            } else {
+                alert('No files selected!');
+            }
+        }
+    
+        // Assign click listeners to each menu item
+        document.getElementById('via-cutsheet').addEventListener('click', function(event) {
+            event.preventDefault();
+            document.getElementById('fileInput').click();
+        });
+    
+        document.getElementById('via-excel-dimensions').addEventListener('click', function(event) {
+            event.preventDefault();
+            document.getElementById('fileInput').click();
+        });
+    
+        document.getElementById('via-utility-client-standard').addEventListener('click', function(event) {
+            event.preventDefault();
+            document.getElementById('fileInput').click();
+        });
+    
+        document.getElementById('via-excel-dimensions-assembly').addEventListener('click', function(event) {
+            event.preventDefault();
+            document.getElementById('fileInput').click();
+        });
+    
+        document.getElementById('fileInput').addEventListener('change', handleFileSelection);
+    </script>
+    
+
+    <script>
+        let currentZoom = 1; // Initial zoom level
+
+        document.getElementById('zoomIn').addEventListener('click', (e) => {
+            e.preventDefault();
+            currentZoom += 0.1; // Increase zoom level
+            document.body.style.transform = `scale(${currentZoom})`;
+        });
+
+        document.getElementById('zoomOut').addEventListener('click', (e) => {
+            e.preventDefault();
+            if (currentZoom > 0.5) { // Prevent zooming out too much
+                currentZoom -= 0.1;
+                document.body.style.transform = `scale(${currentZoom})`;
+            }
+        });
+    </script>
+
+    <script>
+       const compareBtn = document.getElementById('compare-btn');
+    const resultDiv = document.getElementById('comparison-result');
+    const viewerContainer = document.getElementById('models-viewer-container');
+
+    // Load model into a viewer
+    function loadModel(modelId, modelUrl, modelName, hasGlbFile) {
+        let container = document.getElementById(`viewer-box-${modelId}`);
+        
+        if (!container) {
+            container = document.createElement('div');
+            container.className = 'viewer-box';
+            container.id = `viewer-box-${modelId}`;
+            
+            if (hasGlbFile && modelUrl) {
+                const viewer = document.createElement('model-viewer');
+                viewer.id = `viewer-${modelId}`;
+                viewer.setAttribute('alt', modelName);
+                viewer.setAttribute('auto-rotate', '');
+                viewer.setAttribute('camera-controls', '');
+                viewer.setAttribute('src', modelUrl);
+                viewer.setAttribute('style', 'width:100%; height:100%;');
+                container.appendChild(viewer);
+            } else {
+                // Show placeholder for parts without GLB files
+                const placeholder = document.createElement('div');
+                placeholder.className = 'no-glb-placeholder';
+                placeholder.innerHTML = `
+                    <div style="text-align: center; padding: 20px;">
+                        <h4>${modelName}</h4>
+                        <p>No 3D model available</p>
+                        <p>Part details only</p>
+                    </div>
+                `;
+                container.appendChild(placeholder);
+            }
+            
+            const dimensionsDiv = document.createElement('div');
+            dimensionsDiv.id = `dimensions-${modelId}`;
+            dimensionsDiv.className = 'model-dimensions';
+            dimensionsDiv.innerHTML = `<h4>${modelName}</h4>`;
+            
+            container.appendChild(dimensionsDiv);
+            viewerContainer.appendChild(container);
+            
+            if (hasGlbFile && modelUrl) {
+                fetchAndDisplayDimensions(modelId);
+            } else {
+                // For parts without GLB files, just show basic info
+                const container = document.getElementById(`dimensions-${modelId}`);
+                container.innerHTML += `<p>No 3D dimensions available</p>`;
+            }
+        } else {
+            if (hasGlbFile && modelUrl) {
+                const viewer = document.getElementById(`viewer-${modelId}`);
+                if (viewer) {
+                    viewer.setAttribute('src', modelUrl);
+                    fetchAndDisplayDimensions(modelId);
+                }
+            }
+        }
+    }
+
+    // Handle model selection changes
+    document.querySelectorAll('.model-checkbox').forEach(cb => {
+        cb.addEventListener('change', function() {
+            const modelId = this.value;
+            const modelUrl = this.getAttribute('data-url');
+            const modelName = this.parentNode.textContent.trim();
+            const hasGlbFile = this.getAttribute('data-has-glb') === 'true';
+            
+            if (this.checked) {
+                loadModel(modelId, modelUrl, modelName, hasGlbFile);
+            } else {
+                const viewerBox = document.getElementById(`viewer-box-${modelId}`);
+                if (viewerBox) viewerBox.remove();
+            }
+            
+            // Update the checkbox item styling
+            const checkboxItem = this.closest('.checkbox-item');
+            if (this.checked) {
+                checkboxItem.style.backgroundColor = '#e6f2ff';
+            } else {
+                checkboxItem.style.backgroundColor = '';
+            }
+        });
+    });
+
+
+    // Add CSS for the placeholder
+    const style = document.createElement('style');
+    style.textContent = `
+        .no-glb-placeholder {
+            width: 100%;
+            height: 200px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #f5f5f5;
+            border: 2px dashed #ccc;
+            border-radius: 5px;
+        }
+        
+        .viewer-box {
+            position: relative;
+            margin: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            overflow: hidden;
+        }
+    `;
+    document.head.appendChild(style);
+
+    // Compare button click handler
+    compareBtn.addEventListener('click', function() {
+        const checkedBoxes = document.querySelectorAll('.model-checkbox:checked');
+        const selectedIds = Array.from(checkedBoxes).map(cb => cb.value);
+        
+        if (selectedIds.length < 2) {
+            alert('Please select at least 2 models to compare.');
+            return;
+        }
+        
+        // Show loading state
+        compareBtn.disabled = true;
+        compareBtn.textContent = 'Comparing...';
+        resultDiv.innerHTML = '<p>Comparing models, please wait...</p>';
+        
+        fetch(`/compare_models/?${selectedIds.map(id => `models[]=${id}`).join('&')}`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.error) {
+                    resultDiv.innerHTML = `<p style="color:red;">${data.error}</p>`;
+                    return;
+                }
+                
+                // Display individual model dimensions
+                let modelsHtml = `
+                    <h3>Model Dimensions</h3>
+                    <table>
+                        <tr>
+                            <th>Model</th>
+                            <th>Width</th>
+                            <th>Height</th>
+                            <th>Length</th>
+                        </tr>
+                `;
+                
+                data.models.forEach(model => {
+                    modelsHtml += `
+                        <tr>
+                            <td>${model.name}</td>
+                            <td>${model.width.toFixed(2)}</td>
+                            <td>${model.height.toFixed(2)}</td>
+                            <td>${model.depth.toFixed(2)}</td>
+                        </tr>
+                    `;
+                });
+                
+                modelsHtml += `</table>`;
+                
+                // Display comparisons
+                let comparisonsHtml = `
+                    <h3>Dimension Comparisons</h3>
+                    <table>
+                        <tr>
+                            <th>Model 1</th>
+                            <th>Model 2</th>
+                            <th>Width Difference</th>
+                            <th>Height Difference</th>
+                            <th>Length Difference</th>
+                        </tr>
+                `;
+                
+                data.comparisons.forEach(comp => {
+                    comparisonsHtml += `
+                        <tr>
+                            <td>${comp.model1}</td>
+                            <td>${comp.model2}</td>
+                            <td>${comp.width_diff.toFixed(2)}</td>
+                            <td>${comp.height_diff.toFixed(2)}</td>
+                            <td>${comp.depth_diff.toFixed(2)}</td>
+                        </tr>
+                    `;
+                });
+                
+                comparisonsHtml += `</table>`;
+                
+                resultDiv.innerHTML = modelsHtml + comparisonsHtml;
+            })
+            .catch(error => {
+                console.error('Error fetching comparison:', error);
+                resultDiv.innerHTML = `<p style="color:red;">An error occurred while comparing models: ${error.message}</p>`;
+            })
+            .finally(() => {
+                compareBtn.disabled = false;
+                compareBtn.textContent = 'Compare Selected Models';
+            });
+    });
+
+    // Fetch and display dimensions for a single model
+    // Fetch and display dimensions for a single model with improved error handling
+    function fetchAndDisplayDimensions(modelId) {
+        fetch(`/get_model_dimensions/?model_id=${modelId}`)
+            .then(response => response.json())
+            .then(data => {
+                const container = document.getElementById(`dimensions-${modelId}`);
+                if (data.error) {
+                    container.innerHTML = `<p style="color:red;">${data.error}</p>`;
+                } else {
+                    container.innerHTML = `
+                        <p>Width: ${data.width}</p>
+                        <p>Height: ${data.height}</p>
+                        <p>Length: ${data.length}</p>
+                    `;
+                }
+            })
+            .catch(error => {
+                console.error('Error fetching dimensions:', error);
+            });
+    }
+        
+    </script>
+
+
+{% endblock %}
+

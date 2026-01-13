@@ -1,0 +1,422 @@
+{% extends "app2/base.html" %}
+{% load static %}  <!-- Load static here too for good measure -->
+
+{% block title %}Home - Material Matrix Viewer{% endblock %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+
+    <style>
+       
+       .content {
+            flex-grow: 1;
+            padding: 30px;
+            margin-top: -20px;
+            margin-bottom: 60px;
+            margin-left: 20px;
+        }
+        
+        .form-container {
+            max-width: 500px;
+            margin: 0 auto;
+            background-color: transparent;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        .form-container h2 {
+            text-align: center;
+            background-color: #f4c948ff;
+            color: white;
+            border-radius: 8px;
+            padding: 2px;
+        }
+        
+        form {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        label {
+            display: inline-block;
+            margin-bottom: 5px;
+            color: #333;
+        }
+
+        /* Apply same size to all input fields */
+        input, select, textarea {
+            width: 100%;
+            padding: 8px;
+            margin-bottom: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+            transition: border-color 0.3s ease;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            border-color: #ffcc00;
+            outline: none;
+            box-shadow: 0 0 0 2px rgba(255, 204, 0, 0.2);
+        }
+
+        /* Custom checkbox styling */
+        input[type="checkbox"] {
+            width: auto;
+            margin-right: 8px;
+            transform: scale(1.2);
+            accent-color: #ffcc00;
+        }
+
+        /* Catalog dropdown styling */
+        #catalog_select {
+            margin-top: 10px;
+            padding: 10px;
+            background-color: #f9f9f9;
+            border-radius: 4px;
+            border: 1px solid #eee;
+            transition: all 0.3s ease;
+        }
+
+        #catalog_select label {
+            font-weight: bold;
+            color: #555;
+        }
+        
+        .button-container {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 20px;
+        }
+        
+        .button {
+            width: 48%;
+            padding: 10px;
+            font-size: 15px;
+            border-radius: 8px;
+            text-align: center;
+            color: white;
+            text-decoration: none;
+            display: inline-block;
+            cursor: pointer;
+            box-sizing: border-box;
+            line-height: 1.1;
+        }
+        
+        .back-button {
+            background-color: #ccc;
+            color: #333;
+        }
+        
+        .submit-button {
+            background-color: #ffcc00;
+            border: none;
+        }
+
+        .highlight {
+            background-color: yellow; /* Change to your desired highlight color */
+        }
+
+       
+    </style>
+
+
+   {% endblock %}
+
+{% block content %}
+
+
+    <div class="content">
+    <div class="form-container">
+        <h2>Edit Part</h2>
+        <form method="POST" enctype="multipart/form-data">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="save_and_add">
+
+            <label for="company_name">Company:</label>
+            <select id="company_name" name="company_name" disabled>
+                <option value="{{ company_name }}">{{ company_name }}</option>
+            </select><br><br>
+
+            <label>
+                <input type="checkbox" id="use_existing" name="use_existing" value="yes"
+                    {% if assembly_part.catalog_entry %}checked{% endif %}
+                    onchange="toggleCatalog()"> Select from Existing Catalog
+            </label><br>
+
+            <!-- Catalog dropdown -->
+            <div id="catalog_select" style="display: {% if assembly_part.catalog_entry %}block{% else %}none{% endif %};">
+                <label for="catalog_entry">Choose Part:</label>
+                <select name="catalog_entry" id="catalog_entry">
+                    {% for c in catalogs %}
+                        <option value="{{ c.id }}"
+                            {% if assembly_part.catalog_entry and assembly_part.catalog_entry.id == c.id %}selected{% endif %}
+                            data-description="{{ c.part_description|default:'' }}">
+                            {{ c.part_number }}
+                        </option>
+                    {% endfor %}
+                </select><br>
+            </div>
+            <br>
+
+            <label for="part_number">Part Number:</label>
+            <input type="text" id="part_number" name="part_number" 
+                   value="{{ assembly_part.part_number }}" 
+                   {% if assembly_part.catalog_entry %}disabled{% endif %} required><br>
+
+            <label for="part_description">Part Description:</label>
+            <textarea id="part_description" name="part_description" required>{{ assembly_part.part_description }}</textarea><br>
+
+            <label for="count">Count:</label>
+            <input type="number" id="count" name="count" value="{{ assembly_part.count }}"><br>
+
+            <label for="item">Item:</label>
+            <input type="text" id="item" name="item" value="{{ assembly_part.item }}"><br>
+
+            <label for="unit">Unit:</label>
+            <select id="unit" name="unit" onchange="toggleCustomUnit()">
+                <option value="EA" {% if assembly_part.unit == 'EA' %}selected{% endif %}>EA (Each)</option>
+                <option value="KG" {% if assembly_part.unit == 'KG' %}selected{% endif %}>KG (Kilogram)</option>
+                <option value="LBS" {% if assembly_part.unit == 'LBS' %}selected{% endif %}>LBS (Pounds)</option>
+                <option value="FT" {% if assembly_part.unit == 'FT' %}selected{% endif %}>FT (Feet)</option>
+                <option value="IN" {% if assembly_part.unit == 'IN' %}selected{% endif %}>IN (Inches)</option>
+                <option value="CUSTOM" {% if assembly_part.unit == 'CUSTOM' %}selected{% endif %}>Custom</option>
+            </select><br>
+
+            <!-- Custom Unit Input -->
+            <label for="custom_unit" id="custom_unit_label" 
+                   style="display: {% if assembly_part.unit == 'CUSTOM' %}block{% else %}none{% endif %};">
+                Custom Unit:
+            </label>
+            <input type="text" id="custom_unit" name="custom_unit" 
+                   value="{% if assembly_part.unit not in 'EA,KG,LBS,FT,IN' %}{{ assembly_part.unit }}{% endif %}" 
+                   style="display: {% if assembly_part.unit == 'CUSTOM' %}block{% else %}none{% endif %};"><br>
+
+            <label for="qty">Quantity:</label>
+            <input type="number" id="qty" name="qty" value="{{ assembly_part.qty }}"><br>
+
+            <label for="no_of_assemblies">No of Assemblies:</label>
+            <input type="number" id="no_of_assemblies" name="no_of_assemblies" value="{{ assembly_part.no_of_assemblies }}"><br>
+
+            <label for="assembly_total">Assembly Total:</label>
+            <input type="number" step="0.01" id="assembly_total" name="assembly_total" value="{{ assembly_part.assembly_total }}" readonly><br>
+            
+            <label for="cutsheet">Cutsheet:</label>
+            <input type="file" id="cutsheet" name="cutsheet" accept=".pdf"><br>
+            {% if assembly_part.cutsheet %}
+                <p>Current file: <a href="{{ assembly_part.cutsheet.url }}" target="_blank">{{ assembly_part.cutsheet.name }}</a></p>
+            {% endif %}
+            <p class="help-text">
+                {% if assembly_part.part_number %}
+                    PDFs should be named as: {{ assembly_part.part_number }}.pdf
+                {% else %}
+                    When saving, the cutsheet will be stored as [partnumber].pdf in the catalog
+                {% endif %}
+            </p>
+
+            <div class="button-container">
+                <a href="{% url 'tab2' %}" class="button back-button">Back</a>
+                <button type="submit" class="button submit-button">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+
+<script>
+function toggleCustomUnit() {
+    const unit = document.getElementById('unit').value;
+    const label = document.getElementById('custom_unit_label');
+    const input = document.getElementById('custom_unit');
+    if (unit === 'CUSTOM') {
+        label.style.display = 'block';
+        input.style.display = 'block';
+    } else {
+        label.style.display = 'none';
+        input.style.display = 'none';
+    }
+}
+
+function toggleCatalog() {
+    const checked = document.getElementById('use_existing').checked;
+    document.getElementById('catalog_select').style.display = checked ? 'block' : 'none';
+    const partInput = document.getElementById('part_number');
+    partInput.disabled = checked;
+    if (!checked) {
+        partInput.value = '';
+    }
+}
+
+
+// Show filename preview for cutsheet upload
+document.getElementById('cutsheet').addEventListener('change', function(e) {
+    if (this.files.length > 0) {
+        const fileName = this.files[0].name;
+        const partNumber = document.getElementById('part_number').value;
+        
+        // Create or update the filename display
+        let preview = document.getElementById('cutsheet-preview');
+        if (!preview) {
+            preview = document.createElement('p');
+            preview.id = 'cutsheet-preview';
+            this.parentNode.insertBefore(preview, this.nextSibling);
+        }
+        
+        preview.innerHTML = `File to upload: <strong>${fileName}</strong>`;
+        
+        // Suggest proper naming if part number exists
+        // Suggest proper naming if part number exists
+        if (partNumber) {
+            const suggestedName = `${partNumber}.pdf`;
+            if (fileName !== suggestedName) {
+                preview.innerHTML += `<br><span class="suggestion">Suggested name: ${suggestedName}</span>`;
+            }
+        }
+    }
+});
+
+document.getElementById('part_number').addEventListener('change', function() {
+    if (!document.getElementById('use_existing').checked) {
+        const partNumber = this.value.trim();
+        if (partNumber) {
+            // You could add an AJAX call here to check if the cutsheet exists
+            // and provide immediate feedback to the user
+            console.log('Part number changed to:', partNumber);
+            // Or show a message that the cutsheet will be checked on save
+        }
+    }
+});
+
+// Auto-fill part number and description from selected catalog entry
+document.addEventListener('DOMContentLoaded', () => {
+    toggleCustomUnit();
+    toggleCatalog();
+
+    const catalogSelect = document.getElementById('catalog_entry');
+    const partInput = document.getElementById('part_number');
+    const partDescription = document.getElementById('part_description');
+
+    if (catalogSelect) {
+        // Function to update fields based on selected catalog
+        const updateFields = () => {
+            const selectedOption = catalogSelect.options[catalogSelect.selectedIndex];
+            if (selectedOption) {
+                partInput.value = selectedOption.text;
+                partDescription.value = selectedOption.dataset.description || '';
+            }
+        };
+
+        // Initial update if catalog is selected
+        if (document.getElementById('use_existing').checked) {
+            updateFields();
+        }
+
+        // Update on change
+        catalogSelect.addEventListener('change', updateFields);
+    }
+});
+</script>
+
+<script>
+    // Helper function to handle file selection and image display
+    function handleFileSelection(event) {
+        const files = event.target.files;
+        if (files.length > 0) {
+            const imageContainer = document.createElement('div');
+            for (let file of files) {
+                const imgElement = document.createElement('img');
+                imgElement.src = URL.createObjectURL(file);  
+                imgElement.style.width = '100px';  
+                imageContainer.appendChild(imgElement);
+            }
+            document.body.appendChild(imageContainer);  
+        } else {
+            alert('No files selected!');
+        }
+    }
+
+    // Assign click listeners to each menu item
+    document.getElementById('via-cutsheet').addEventListener('click', function(event) {
+        event.preventDefault();
+        document.getElementById('fileInput').click();
+    });
+
+    document.getElementById('via-excel-dimensions').addEventListener('click', function(event) {
+        event.preventDefault();
+        document.getElementById('fileInput').click();
+    });
+
+    document.getElementById('via-utility-client-standard').addEventListener('click', function(event) {
+        event.preventDefault();
+        document.getElementById('fileInput').click();
+    });
+
+    document.getElementById('via-excel-dimensions-assembly').addEventListener('click', function(event) {
+        event.preventDefault();
+        document.getElementById('fileInput').click();
+    });
+
+    // Handle file input change event
+    document.getElementById('fileInput').addEventListener('change', handleFileSelection);
+</script>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const qtyInput = document.getElementById('qty');
+        const noOfAssembliesInput = document.getElementById('no_of_assemblies');
+        const assemblyTotalInput = document.getElementById('assembly_total');
+    
+        function updateAssemblyTotal() {
+            const qty = parseInt(qtyInput.value) || 0;
+            const noOfAssemblies = parseInt(noOfAssembliesInput.value) || 0;
+            assemblyTotalInput.value = qty * noOfAssemblies;
+        }
+    
+        qtyInput.addEventListener('input', updateAssemblyTotal);
+        noOfAssembliesInput.addEventListener('input', updateAssemblyTotal);
+    });
+    </script>
+    
+    <script>
+        function toggleCustomUnit() {
+            var unitSelect = document.getElementById("unit");
+            var customUnitInput = document.getElementById("custom_unit");
+            var customUnitLabel = document.getElementById("custom_unit_label");
+        
+            if (unitSelect.value === "CUSTOM") {
+                customUnitInput.style.display = "block";
+                customUnitLabel.style.display = "block";
+                customUnitInput.setAttribute("required", "required");
+            } else {
+                customUnitInput.style.display = "none";
+                customUnitLabel.style.display = "none";
+                customUnitInput.removeAttribute("required");
+            }
+        }
+        
+        // Ensure the correct field is shown on page load
+        document.addEventListener("DOMContentLoaded", function() {
+            toggleCustomUnit();
+        });
+        </script>
+        
+
+{% endblock %}
+
+
+
+
+
+
+
+
+
+
+
+
+
+

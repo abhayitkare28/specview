@@ -1,0 +1,2527 @@
+{% extends "app2/base.html" %}
+{% load static %}  <!-- Load static here too for good measure -->
+
+{% block title %}Home - Material Matrix Viewer{% endblock %}
+
+{% block extra_css %}
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128/examples/js/loaders/GLTFLoader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/TransformControls.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/exporters/GLTFExporter.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+
+    <style>
+
+    
+.container-wrapper {
+    display: flex;
+    justify-content: center;
+    margin: 10px 0;
+    padding: 0;
+    width: 100%;
+    max-width: 100%; /* Ensure it doesn't exceed viewport width */
+    box-sizing: border-box;
+}
+
+.content-container {
+    background-color: white;
+    width: 100%; /* Take full width */
+    max-width: 99%; /* Slight margin on large screens */
+    padding: 20px;
+    border-radius: 5px;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+    box-sizing: border-box;
+    margin: 0 auto; /* Center the container */
+}
+
+.container-header {
+    background-color: #f4c948;
+    color: black;
+    font-weight: bold;
+    padding: 10px;
+    border-radius: 5px 5px 0 0;
+    text-align: center;
+    margin: -20px -20px 20px -20px;
+}
+
+.form-container {
+    display: flex;
+    flex-direction: column; /* Stacks items vertically */
+    margin-bottom: 30px;
+    padding: 10px;
+    width: 100%; /* Full width */
+    box-sizing: border-box;
+}
+
+#assembly-form {
+    width: 100%; /* Full width */
+    margin-bottom: 20px; /* Add space between form and canvas */
+}
+
+#assembly-form label {
+    font-weight: bold;
+    margin-bottom: 5px;
+    display: block;
+    color: #333;
+}
+
+#assembly-form input[type="text"],
+#assembly-form input[type="number"],
+#assembly-form select {
+    width: 100%; /* Full width for inputs */
+    padding: 8px;
+    margin-bottom: 15px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    box-sizing: border-box;
+}
+
+#part-items-container {
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    max-height: 200px;
+    overflow-y: auto;
+    padding: 10px;
+    background-color: white;
+    width: 100%; /* Full width */
+}
+
+#category-container select {
+        width: 100%;
+        padding: 8px;
+        margin: 10px 0;
+        border: 1px solid #ccc;
+        border-radius: 4px;
+    }
+
+    /* Checkbox container */
+    .checkbox-container {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 10px;
+        max-height: 300px;
+        overflow-y: auto;
+        padding: 10px;
+        border: 1px solid #eee;
+        border-radius: 4px;
+    }
+
+    .checkbox-item {
+        display: flex;
+        align-items: center;
+        background: #f5f5f5;
+        padding: 8px 12px;
+        border-radius: 4px;
+        width: calc(50% - 20px);
+    }
+
+    .checkbox-item input[type="checkbox"] {
+        margin-right: 8px;
+    }
+
+    /* Model preview styling */
+    .model-preview {
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        padding: 10px;
+        margin: 10px 0;
+        background: white;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        width: 220px;
+    }
+
+    .model-preview h4 {
+        margin: 0 0 10px 0;
+        font-size: 14px;
+        color: #333;
+    }
+
+    .preview-canvas {
+        width: 200px;
+        height: 200px;
+        display: block;
+    }
+
+    #image-display {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 15px;
+        margin-top: 15px;
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 768px) {
+        .checkbox-item {
+            width: 100%;
+        }
+        
+        .model-preview {
+            width: 100%;
+        }
+    }
+    
+.button-container {
+    display: flex;
+    flex-wrap: wrap; /* Allows buttons to wrap */
+    gap: 10px;
+    margin-top: 20px;
+}
+
+#assembly-form button[type="button"] {
+    background-color: #4CAF50;
+    color: white;
+    padding: 10px 20px;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    text-align: center;
+    font-weight: bold;
+    flex: 1; /* Make buttons flex items */
+    min-width: 120px; /* Minimum width for buttons */
+}
+
+#assembly-form button[type="button"]:hover {
+    background-color: #45a049;
+}
+
+.view-btn {
+    background-color: #afafafff !important;
+}
+
+#canvas-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    width: 100%;
+    min-height: 500px; /* Set a minimum height */
+    border: 1px solid #ddd;
+    margin-top: 20px;
+    background-color: #f9f9f9;
+    position: relative;
+}
+
+/* Ensure the canvas itself is always visible */
+#canvas-container canvas {
+    width: 100% !important;
+    height: 100% !important;
+    display: block;
+}
+
+#selected-parts-panel {
+    margin-top: 15px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    padding: 15px;
+    background: white;
+}
+
+#selected-parts-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 10px;
+    max-height: 180px;
+    overflow-y: auto;
+    padding: 5px;
+}
+
+/* Message Colors */
+#selection-message {
+    display: inline-block;
+    margin-left: 10px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-style: normal;
+    font-weight: 500;
+    transition: all 0.3s ease;
+}
+
+.message-success {
+    background-color: #d4edda;
+    color: #155724;
+    border-left: 3px solid #28a745;
+}
+
+.message-error {
+    background-color: #f8d7da;
+    color: #721c24;
+    border-left: 3px solid #dc3545;
+}
+
+.message-warning {
+    background-color: #fff3cd;
+    color: #856404;
+    border-left: 3px solid #ffc107;
+}
+
+/* Count Display Colors */
+.count-display {
+    display: inline-block;
+    min-width: 60px;
+    text-align: center;
+    font-weight: bold;
+    padding: 2px 5px;
+    border-radius: 3px;
+}
+
+.count-display.over-limit {
+    background-color: #f8d7da;
+    color: #dc3545;
+}
+
+.count-display.exact-match {
+    background-color: #d4edda;
+    color: #28a745;
+}
+
+.dimensions-container {
+    margin-top: 10px;
+    padding: 10px;
+    background: #f5f5f5;
+    border-radius: 5px;
+    font-size: 13px;
+}
+
+.dimensions-container h5 {
+    margin: 0 0 8px 0;
+    font-size: 14px;
+    color: #333;
+}
+
+.dimensions-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    gap: 8px;
+}
+
+.dimension-row {
+    display: flex;
+    justify-content: space-between;
+}
+
+.dimension-label {
+    font-weight: 600;
+    color: #555;
+}
+
+.dimension-value {
+    color: #222;
+}
+
+.no-dimensions, .dimension-error {
+    font-size: 12px;
+    color: #666;
+    font-style: italic;
+    padding: 5px 0;
+}
+
+.dimension-error {
+    color: #d32f2f;
+}
+
+.dropdownm {
+    position: relative;
+    display: block; /* Ensure the button takes full width if needed */
+    margin-bottom: 10px; /* Add space below the button */
+}
+
+.dropbtnm {
+    background-color: #0056b3;
+    color: white;
+    padding: 10px;
+    font-size: 16px;
+    border: none;
+    cursor: pointer;
+    border-radius: 4px;
+    width: 10%; /* Full width of the container */
+    margin-right:200px;
+}
+
+.dropdown-contentm {
+    display: none;
+    position: absolute;
+    min-width: 160px;
+    box-shadow: 0px 8px 16px 0px rgba(0,0,0,0.2);
+    z-index: 1;
+    border-radius: 4px;
+}
+
+.dropdown-contentm a {
+    color: black;
+    padding: 12px 16px;
+    text-decoration: none;
+    display: block;
+}
+
+.dropdown-contentm a:hover {
+    background-color: #ddd;
+}
+
+.dropdownm:hover .dropdown-contentm {
+    display: block;
+}
+
+.resize-fields {
+    padding: 10px;
+}
+
+@media (max-width: 768px) {
+    .container-wrapper {
+        flex-direction: column;
+        padding-left: 0;
+        margin: 20px 0;
+    }
+
+    .content-container {
+        width: 100%;
+    }
+
+    .form-container {
+        flex-direction: column;
+    }
+
+    #canvas-container {
+        margin-top: 20px;
+    }
+}
+        
+
+/* Responsive Design for Smaller Screens */
+@media (max-width: 768px) {
+    .content-container {
+        width: 90%;
+    }
+
+    #assembly-form input[type="text"],
+    #assembly-form input[type="number"],
+    #assembly-form select {
+        width: calc(100% - 10px);
+    }
+}
+
+.popup-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.5);
+    display: none; /* Hidden by default */
+    justify-content: center;
+    align-items: center;
+    z-index: 2000;
+}
+
+.popup {
+    background-color: white;
+    padding: 20px;
+    border-radius: 0 0 10px 10px; /* Rounded only at the bottom */
+    text-align: center;
+    width: 500px;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+    display: none; /* Hidden by default */
+    position: relative;
+}
+
+.popup .popup-header {
+    background-color: #ffec00;
+    color: black;
+    font-size: 12px;
+    padding: 10px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+    margin-bottom: 20px;
+    box-sizing: border-box;
+}
+
+.popup-close {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    cursor: pointer;
+    font-size: 24px;
+    color: black;
+}
+
+.popup h3 {
+    font-size: 16px;
+    color: black;
+}
+
+.popup .popup-btn {
+    padding: 10px 20px;
+    margin: 10px;
+    border: none;
+    cursor: pointer;
+    font-size: 16px;
+    border-radius: 10px;
+    color: white;
+    transition: background-color 0.3s ease;
+}
+
+.popup-btn.blue {
+    background-color: #007bff;
+}
+
+.popup-btn.red {
+    background-color: red;
+}
+
+.popup-btn:hover {
+    opacity: 0.9;
+}
+
+
+            /* Resize fields styling */
+            .resize-fields {
+                padding: 10px;
+                background-color: #f9f9f9;
+                border-top: 1px solid #ddd;
+                margin-top: 10px;
+                border-radius: 5px;
+                display: none;
+            }
+
+            /* Label styling for resize inputs */
+            .resize-fields label {
+                font-weight: bold;
+                margin-bottom: 5px;
+                display: block;
+            }
+
+            /* Input fields for resizing */
+            .resize-fields input[type="number"] {
+                width: 100%;
+                padding: 8px;
+                margin: 5px 0;
+                border: 1px solid #ccc;
+                border-radius: 4px;
+                box-sizing: border-box;
+            }
+
+            /* Button for applying resize */
+            .resize-fields button {
+                background-color: #28a745;
+                color: white;
+                padding: 10px 20px;
+                border: none;
+                border-radius: 4px;
+                cursor: pointer;
+                width: 100%;
+                margin-top: 10px;
+                font-size: 16px;
+            }
+
+            .resize-fields button:hover {
+                background-color: #218838;
+            }
+
+            /* Dimensions output */
+            #dimensions-output {
+                font-size: 14px;
+                color: #666;
+                margin-top: 10px;
+            }
+.part-counter-container {
+    position: absolute;
+    right: 100px;
+    top: 590px;
+    background: white;
+    padding: 10px;
+    border: 1px solid #ddd;
+    border-radius: 5px;
+    z-index: 100;
+    max-height: 150px;
+    overflow-y: auto;
+}
+
+.part-counter-item {
+    display: flex;
+    justify-content: space-between;
+    margin: 5px 0;
+    padding: 5px;
+    border-bottom: 1px solid #eee;
+}
+
+.part-counter-item span:first-child {
+    font-weight: bold;
+}
+
+.part-counter-item span:last-child {
+    background: #f0f0f0;
+    padding: 2px 8px;
+    border-radius: 10px;
+}
+
+/* Selection mode indicator */
+#selection-mode-indicator {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    background: rgba(0,0,0,0.7);
+    color: white;
+    padding: 5px 10px;
+    border-radius: 5px;
+    z-index: 1000;
+}
+
+#selection-mode-indicator button {
+    margin-left: 10px;
+    background: #4CAF50;
+    border: none;
+    color: white;
+    padding: 3px 8px;
+    border-radius: 3px;
+    cursor: pointer;
+}
+
+
+
+/* Alignment tools */
+.alignment-tools {
+    padding: 10px;
+}
+
+.alignment-tools label {
+    display: block;
+    margin-bottom: 5px;
+}
+
+.alignment-tools button {
+    margin: 2px;
+    padding: 3px 6px;
+    font-size: 12px;
+}
+
+/* Fit detection styles */
+.fit-detection {
+    margin-top: 10px;
+    padding: 10px;
+    background: #f5f5f5;
+    border-radius: 5px;
+    border: 1px solid #ddd;
+}
+
+.fit-status {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 5px;
+    padding: 5px;
+    background: white;
+    border-radius: 3px;
+}
+
+.fit-indicator {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    color: white;
+    font-size: 12px;
+}
+
+.fit-indicator.success { background: #4CAF50; }
+.fit-indicator.good { background: #8BC34A; }
+.fit-indicator.moderate { background: #FFC107; }
+.fit-indicator.poor { background: #F44336; }
+.fit-indicator.error { background: #9E9E9E; }
+.fit-indicator.warning { background: #FF9800; }
+
+/* Snap tools styles */
+.snap-tools {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid #ddd;
+}
+
+.snap-tools button {
+    margin: 2px;
+    padding: 5px 10px;
+    font-size: 12px;
+    width: 100%;
+}
+
+#magnetic-snap-btn.active {
+    background: #4CAF50;
+    color: white;
+}
+
+/* Enhanced alignment tools */
+.alignment-buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+    margin-bottom: 10px;
+}
+
+.alignment-buttons button {
+    padding: 5px;
+    font-size: 11px;
+}
+
+/* Responsive improvements */
+@media (max-width: 768px) {
+    .resize-fields input {
+        width: 100%;
+        margin-bottom: 5px;
+    }
+    
+    .alignment-buttons {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Selection message styles */
+.selection-message {
+    display: block;
+    margin-top: 5px;
+    padding: 5px;
+    border-radius: 3px;
+    font-size: 12px;
+}
+
+.message-success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+.message-warning { background: #fff3cd; color: #856404; border: 1px solid #ffeaa7; }
+.message-error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+
+.count-display.over-limit { color: #dc3545; font-weight: bold; }
+.count-display.exact-match { color: #28a745; font-weight: bold; }
+
+
+.no-models-message {
+    text-align: center;
+    padding: 40px 30px;
+    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+    border: 2px dashed #ced4da;
+    border-radius: 12px;
+    margin: 20px 0;
+}
+
+.no-models-icon {
+    margin-bottom: 20px;
+}
+
+.add-model-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 24px;
+    background: linear-gradient(135deg, #f4c948ff 0%, #e6b800 100%);
+    color: white;
+    text-decoration: none;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 1rem;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 6px rgba(244, 201, 72, 0.3);
+    border: none;
+}
+
+.add-model-link:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 12px rgba(244, 201, 72, 0.4);
+    color: white;
+    text-decoration: none;
+}
+    </style>
+
+    {% endblock %}
+
+{% block content %}
+
+
+    <div class="container-wrapper">
+    <div class="content-container">
+        <!-- Container Header -->
+        <div class="container-header">Assembly Creation</div>
+
+        <div class="form-container">
+            <!-- Form for Assembly Creation -->
+            <form id="assembly-form" method="POST" action="/c1/">
+                {% csrf_token %}
+                
+                <label for="company_name">Company:</label>
+                <select id="company_name" name="company_name" disabled>
+                    <option value="{{ company_name }}">{{ company_name }}</option>
+                </select><br><br>
+
+                <input type="hidden" id="glb-data" name="glb_data">
+                <input type="hidden" id="scene-data" name="scene_data">
+
+                <!-- Enter Assembly Name -->
+                <label for="assembly-name">Enter Assembly Name:</label>
+                <input type="text" id="assembly-name" name="assembly_name" placeholder="Assembly Name" required>
+                <br>
+
+                <!-- Total Quantity of Parts -->
+                <label for="total-quantity">Total Quantity Of Items In Assembly:</label>
+                <input type="number" id="total-quantity" name="total_quantity" min="1" required>
+                <br>
+
+                <!-- Filter through to Select Type of Part Number -->
+                <label for="part-type">Filter Through To Select Type For Item Number: 
+                    <span id="parts-count" class="count-display">(0/0)</span>
+                </label>
+                <span id="selection-message" class="selection-message"></span>
+                <select id="part-type" name="part_type" required>
+                    <option value="">-- Select Part Type --</option>
+                    <option value="line-tower">Line & Tower Hardware</option>
+                    <option value="suspension">Suspension Clamps</option>
+                    <option value="deadends">Deadends</option>
+                    <option value="splices">Splices & Sleeves</option>
+                    <option value="terminals">Terminals & Taps</option>
+                    <option value="conductor">Conductor Protection</option>
+                </select>
+                <br>
+
+                <!-- Dynamic Dropdown for Selected Part Type -->
+                <div id="part-items-container"></div>
+                <div id="selected-parts-panel">
+                    <h4>Selected Parts</h4>
+                    <div id="selected-parts-list"></div>
+                </div>
+                <br>
+
+                <div class="button-container">
+                    <button type="button" id="save-btn" onclick="exportGLB(true)">Save Assembly</button>
+                    <button class="view-btn" type="button" onclick="window.location.href='/get_assembly/'">View Assembly</button>
+                    <button type="button" onclick="exportGLB(false)">Export As GLB</button>
+                    <button type="button" class="add-model-btn" onclick="window.location.href='/add_3d_model/'">
+                        Add 3D Model
+                    </button>
+                </div>
+            </form>
+            
+            <div class="dropdownm">
+                <button class="dropbtnm">Tools</button>
+                <div class="dropdown-contentm">
+                    <a href="#" onclick="undo()">Undo</a>
+                    <a href="#" onclick="redo()">Redo</a>
+                    <a href="#" onclick="toggleResize()">Resize</a>
+                    <a href="#" onclick="deleteSelected()">Delete</a>
+                    
+                    <div class="alignment-tools">
+                        <label>Align & Fit Tools:</label>
+                        <div class="alignment-buttons">
+                            <button onclick="alignSelectedTo('x', 'min')">Left</button>
+                            <button onclick="alignSelectedTo('x', 'max')">Right</button>
+                            <button onclick="alignSelectedTo('y', 'min')">Bottom</button>
+                            <button onclick="alignSelectedTo('y', 'max')">Top</button>
+                            <button onclick="alignSelectedTo('z', 'min')">Back</button>
+                            <button onclick="alignSelectedTo('z', 'max')">Front</button>
+                        </div>
+                        <div class="snap-tools">
+                            <button onclick="snapToNearest()">Snap to Nearest Part</button>
+                            <button onclick="toggleMagneticSnap()" id="magnetic-snap-btn">Enable Magnetic Snap</button>
+                        </div>
+                    </div>
+
+                    <div class="resize-fields" id="resize-fields" style="display: none;">
+                        <label>Resize Selected Part (mm):</label><br>
+                        <input type="number" id="scale-x" placeholder="Width (e.g., 1.5)" step="0.01">
+                        <input type="number" id="scale-y" placeholder="Height" step="0.01">
+                        <input type="number" id="scale-z" placeholder="Depth" step="0.01">
+                        <button type="button" onclick="resizeSelected()">Apply Resize</button>
+                        
+                        <!-- Add fit detection controls -->
+                        <div class="fit-detection">
+                            <label>Fit Detection:</label>
+                            <button type="button" onclick="checkFitWithNeighbors()">Check Fit with Neighbors</button>
+                            {% comment %} <button type="button" onclick="autoFitSelected()">Auto-Fit to Nearest</button> {% endcomment %}
+                            <div id="fit-status" class="fit-status">
+                                <span id="fit-indicator" class="fit-indicator"></span>
+                                <span id="fit-message">No fit check performed</span>
+                            </div>
+                        </div>
+                        
+                        <span id="dimensions-output">Width: - | Height: - | Depth: -</span>
+                    </div>
+                </div>
+            </div>
+
+
+            <!-- Part counter -->
+            <div class="part-counter-container">
+                <h4>Parts in Assembly</h4>
+                <div id="part-counter-list"></div>
+            </div>
+            
+            <!-- Canvas Container with fixed styling -->
+            <div id="canvas-container" style="width: 100%; height: 500px; position: relative; border: 1px solid #ccc; background: #f0f0f0;"></div>
+        </div>
+    </div>
+</div>
+    
+    <!-- Popup Overlay -->
+<div class="popup-overlay" id="popup-overlay">
+    <div class="popup" id="popup1">
+        <div class="popup-header">
+            <span class="popup-close" id="popup-close">&times;</span>
+            <h3>Is current piece the last of the assembly in any direction?</h3>
+        </div>
+        <button class="popup-btn blue" id="yes-btn">Yes</button>
+        <button class="popup-btn red" id="no-btn">No</button>
+    </div>
+</div>
+
+ {% endblock %}
+
+{% block extra_js %}
+
+<script>
+    let scene, camera, renderer, controls, transformControls;
+    let draggableObjects = [], selectedObject = null;
+    let raycaster = new THREE.Raycaster(), mouse = new THREE.Vector2();
+    let history = [], historyIndex = -1;
+    let partCounts = {}; // Will track counts of each part in the scene
+    let selectionHelper;
+    let selectionOutline;
+    let isSelectionEnabled = true;
+    let assemblyMode = false;
+
+    const gridSize = 1; // Snap distance
+
+    function init() {
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color(0xf0f0f0);
+        setupRealTimeDimensionMonitoring();
+
+
+        camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(0, 5, 10);
+
+        // Check if canvas already exists
+        const canvasContainer = document.getElementById('canvas-container');
+        
+        // Clear any existing canvas
+        while (canvasContainer.firstChild) {
+            canvasContainer.removeChild(canvasContainer.firstChild);
+        }
+
+        // Create new renderer
+        renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(canvasContainer.clientWidth, canvasContainer.clientHeight);
+        renderer.setClearColor(0xf0f0f0);
+        renderer.shadowMap.enabled = true; // Enable shadows for better depth perception
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        canvasContainer.appendChild(renderer.domElement);
+
+        controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+
+        transformControls = new THREE.TransformControls(camera, renderer.domElement);
+        scene.add(transformControls);
+        transformControls.addEventListener('dragging-changed', event => controls.enabled = !event.value);
+
+        // IMPROVED LIGHTING SETUP - This is the key fix for black models
+        
+        // 1. Bright ambient light for overall illumination (prevents pure black areas)
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.6); // Increased intensity
+        scene.add(ambientLight);
+        
+        // 2. Main directional light from top-front
+        const directionalLight1 = new THREE.DirectionalLight(0xffffff, 0.8);
+        directionalLight1.position.set(10, 10, 10);
+        directionalLight1.castShadow = true;
+        directionalLight1.shadow.mapSize.width = 2048;
+        directionalLight1.shadow.mapSize.height = 2048;
+        scene.add(directionalLight1);
+        
+        // 3. Fill light from opposite side to eliminate shadows
+        const directionalLight2 = new THREE.DirectionalLight(0xffffff, 0.4);
+        directionalLight2.position.set(-10, 5, -10);
+        scene.add(directionalLight2);
+        
+        // 4. Additional light from bottom to light up undersides
+        const directionalLight3 = new THREE.DirectionalLight(0xffffff, 0.3);
+        directionalLight3.position.set(0, -10, 0);
+        scene.add(directionalLight3);
+        
+        // 5. Hemisphere light for natural sky/ground lighting
+        const hemisphereLight = new THREE.HemisphereLight(0xffffff, 0x444444, 0.4);
+        scene.add(hemisphereLight);
+
+        // Add grid helper
+        const gridHelper = new THREE.GridHelper(50, 50, 0x888888, 0x444444);
+        scene.add(gridHelper);
+        
+        // Add coordinate axes helper
+        const axesHelper = new THREE.AxesHelper(5);
+        scene.add(axesHelper);
+
+        // Handle window resize
+        window.addEventListener('resize', onWindowResize, false);
+        
+        animate();
+    }
+
+
+    function onWindowResize() {
+        const canvasContainer = document.getElementById('canvas-container');
+        camera.aspect = canvasContainer.clientWidth / canvasContainer.clientHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(canvasContainer.clientWidth, canvasContainer.clientHeight);
+    }
+
+
+
+    // Alternative simplified selection approach
+function setupPreciseSelection() {
+    // Add selection helper box
+    selectionHelper = new THREE.Box3Helper(new THREE.Box3(), 0xffff00);
+    selectionHelper.visible = false;
+    scene.add(selectionHelper);
+
+}
+
+
+    function selectObject(object) {
+    if (selectedObject === object) return;
+
+    deselectObject();
+
+    selectedObject = object;
+    transformControls.attach(selectedObject);
+
+    // Show selection outline
+    if (selectionOutline) {
+        selectionOutline.selectedObjects = [selectedObject];
+    }
+
+    // Update selection helper bounding box
+    const bbox = new THREE.Box3().setFromObject(selectedObject);
+    selectionHelper.box.copy(bbox);
+    selectionHelper.visible = true;
+
+    updateSelectedDimensions();
+    
+    // Auto-check fit when selecting an object
+    setTimeout(() => checkFitWithNeighbors(), 100);
+}
+
+function deselectObject() {
+    if (selectedObject) {
+        if (selectionOutline) {
+            selectionOutline.selectedObjects = [];
+        }
+        selectionHelper.visible = false;
+        transformControls.detach();
+        selectedObject = null;
+        updateSelectedDimensions();
+    }
+}
+
+   
+
+    // Add alignment tools
+    function alignSelectedTo(targetAxis, value) {
+        if (!selectedObject) return;
+        
+        const bbox = new THREE.Box3().setFromObject(selectedObject);
+        const size = new THREE.Vector3();
+        bbox.getSize(size);
+        
+        switch(targetAxis) {
+            case 'x':
+                selectedObject.position.x = value === 'min' ? bbox.min.x : value === 'max' ? bbox.max.x : value;
+                break;
+            case 'y':
+                selectedObject.position.y = value === 'min' ? bbox.min.y : value === 'max' ? bbox.max.y : value;
+                break;
+            case 'z':
+                selectedObject.position.z = value === 'min' ? bbox.min.z : value === 'max' ? bbox.max.z : value;
+                break;
+        }
+        
+        saveState();
+    }
+
+
+
+    function animate() {
+        requestAnimationFrame(animate);
+        controls.update();
+        renderer.render(scene, camera);
+    }
+
+        function loadGLB(url, modelName) {
+            let loader = new THREE.GLTFLoader();
+            loader.load(url, 
+                function (gltf) {
+                    // Success callback
+                    let model = gltf.scene;
+                    let modelGroup = new THREE.Group();
+                    modelGroup.add(model);
+                    modelGroup.userData.modelName = modelName;
+
+                    // Traverse the model to fix materials if needed
+                    model.traverse(function(child) {
+                    if (child.isMesh) {
+                        child.castShadow = true;
+                        child.receiveShadow = true;
+
+                        // Assign a brand-new material (overrides old inconsistent ones)
+                        child.material = new THREE.MeshStandardMaterial({
+                            color: 0xffd700,   // Golden Yellow (better visibility than pure yellow)
+                            metalness: 0.2,    // Small shine for clarity
+                            roughness: 0.4     // Balanced matte+gloss for visibility
+                        });
+
+                        child.material.needsUpdate = true;
+                    }
+                });
+
+
+                // Calculate position for new model
+                const position = getNextAvailablePosition();
+                modelGroup.position.set(position.x, position.y, position.z);
+                
+                scene.add(modelGroup);
+                draggableObjects.push(modelGroup);
+                updateSelectedDimensions();
+                saveState();
+                
+                // Update part count for this model
+                partCounts[modelName] = (partCounts[modelName] || 0) + 1;
+                updatePartCounter();
+            },
+            undefined,
+            function (error) {
+                // Error callback
+                console.error('Error loading model:', error);
+                alert('Error loading model: ' + modelName);
+            }
+        );
+    }
+
+    
+
+// Helper function to calculate next available position in a spiral pattern
+function getNextAvailablePosition() {
+    const spacing = 2; // Space between models
+    const center = { x: 0, y: 0, z: 0 };
+    
+    // Count existing models to determine position
+    const count = draggableObjects.length;
+    
+    if (count === 0) {
+        return center; // First model goes at center
+    }
+    
+    // Spiral placement algorithm
+    const ring = Math.ceil((Math.sqrt(count + 1) - 1) / 2);
+    const leg = Math.floor((count - (2*ring - 1)*(2*ring - 1)) / (2*ring));
+    const step = (count - (2*ring - 1)*(2*ring - 1)) % (2*ring);
+    
+    let x = 0, z = 0;
+    
+    switch (leg) {
+        case 0: // Right leg
+            x = ring;
+            z = -ring + step + 1;
+            break;
+        case 1: // Top leg
+            x = ring - step - 1;
+            z = ring;
+            break;
+        case 2: // Left leg
+            x = -ring;
+            z = ring - step - 1;
+            break;
+        case 3: // Bottom leg
+            x = -ring + step + 1;
+            z = -ring;
+            break;
+    }
+    
+    return {
+        x: x * spacing,
+        y: 0,
+        z: z * spacing
+    };
+}
+    
+function updatePartCounter() {
+    const counterList = document.getElementById('part-counter-list');
+    counterList.innerHTML = '';
+    
+    for (const [partName, count] of Object.entries(partCounts)) {
+        const counterItem = document.createElement('div');
+        counterItem.className = 'part-counter-item';
+        
+        const nameSpan = document.createElement('span');
+        nameSpan.textContent = partName;
+        
+        const countSpan = document.createElement('span');
+        countSpan.textContent = count;
+        
+        counterItem.appendChild(nameSpan);
+        counterItem.appendChild(countSpan);
+        counterList.appendChild(counterItem);
+    }
+    
+    // If no parts, show a message
+    if (Object.keys(partCounts).length === 0) {
+        counterList.innerHTML = '<div class="no-parts-message">No parts in assembly yet</div>';
+    }
+}
+
+    function snapToGrid(value) {
+        return Math.round(value / gridSize) * gridSize;
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+        init();
+        setupPreciseSelection();
+
+        // Set up drag and drop for the canvas container
+        const canvasContainer = document.getElementById('canvas-container');
+        
+        // Listen for dragover on the canvas container
+        canvasContainer.addEventListener("dragover", event => {
+            event.preventDefault();
+            // Add visual feedback during drag
+            canvasContainer.style.border = "2px dashed #4CAF50";
+        });
+        
+        // Listen for dragleave on the canvas container
+        canvasContainer.addEventListener("dragleave", event => {
+            event.preventDefault();
+            // Remove visual feedback
+            canvasContainer.style.border = "";
+        });
+        
+        // Listen for drop on the canvas container
+        canvasContainer.addEventListener("drop", event => {
+            event.preventDefault();
+            // Remove visual feedback
+            canvasContainer.style.border = "";
+            
+            let modelUrl = event.dataTransfer.getData("modelUrl");
+            let modelName = event.dataTransfer.getData("modelName");
+            
+            if (modelUrl) {
+                loadGLB(modelUrl, modelName); // Pass the model name to the loader
+            }
+        });
+
+        // Set up drag start for preview elements (delegated event handling)
+        document.addEventListener("dragstart", function(event) {
+            // Check if the dragged element is a part preview
+            if (event.target.closest('.selected-part-preview')) {
+                const preview = event.target.closest('.selected-part-preview');
+                const modelUrl = preview.getAttribute('data-model-url');
+                const modelName = preview.getAttribute('data-model-name');
+                
+                event.dataTransfer.setData("modelUrl", modelUrl);
+                event.dataTransfer.setData("modelName", modelName);
+                
+                // Create a drag preview image
+                const dragPreview = document.createElement('div');
+                dragPreview.style.width = '100px';
+                dragPreview.style.height = '100px';
+                dragPreview.style.background = '#eee';
+                dragPreview.style.border = '1px dashed #999';
+                dragPreview.style.position = 'absolute';
+                dragPreview.style.top = '-1000px'; // Position off-screen
+                document.body.appendChild(dragPreview);
+                event.dataTransfer.setDragImage(dragPreview, 50, 50);
+                
+                // Clean up after drag ends
+                setTimeout(() => {
+                    document.body.removeChild(dragPreview);
+                }, 0);
+            }
+        }, false);
+
+        // Improved selection handling
+        window.addEventListener("pointerdown", event => {
+            let rect = renderer.domElement.getBoundingClientRect();
+            mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+            mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+            
+            raycaster.setFromCamera(mouse, camera);
+            let intersects = raycaster.intersectObjects(draggableObjects, true);
+            if (intersects.length > 0) {
+                let clickedObject = intersects[0].object;
+                while (clickedObject.parent && !draggableObjects.includes(clickedObject)) {
+                    clickedObject = clickedObject.parent;
+                }
+                if (draggableObjects.includes(clickedObject)) {
+                    selectObject(clickedObject);
+                    updateSelectedDimensions();
+                }
+            }
+        });
+        
+
+        window.addEventListener("keydown", (event) => {
+            if (!selectedObject) return;
+        
+            if (event.key.toLowerCase() === 'r') {
+                transformControls.setMode("rotate");
+            }
+            if (event.key.toLowerCase() === 't') {
+                transformControls.setMode("translate"); // "t" for translate
+            }
+
+        
+            if (event.ctrlKey && event.key === "z") undo();
+            if (event.ctrlKey && event.key === "y") redo();
+        });
+        
+    });
+
+    function rotateSelected() {
+        if (!selectedObject) {
+            alert("No object selected to rotate.");
+            return;
+        }
+    
+        // Rotate 180 degrees around Y-axis (you can change to X or Z if needed)
+        selectedObject.rotation.x += Math.PI; // for X-axis
+    
+        saveState(); 
+    }
+    
+    
+    function restoreState(index) {
+        let state = history[index];
+        state.forEach(savedObj => {
+            let obj = draggableObjects.find(o => o.uuid === savedObj.uuid);
+            if (obj) {
+                obj.position.copy(savedObj.position);
+                obj.rotation.copy(savedObj.rotation);
+                obj.scale.copy(savedObj.scale);
+            }
+        });
+    }
+
+    
+    function undo() {
+        if (historyIndex > 0) {
+            historyIndex--;
+            restoreState(historyIndex);
+        }
+    }
+    
+    function redo() {
+        if (historyIndex < history.length - 1) {
+            historyIndex++;
+            restoreState(historyIndex);
+        }
+    }
+    
+
+    function updateSelectedDimensions() {
+    if (!selectedObject) {
+        document.getElementById("dimensions-output").innerHTML = 
+            "No part selected";
+        return;
+    }
+
+    const modelName = selectedObject.userData.modelName;
+    
+    if (!modelName) {
+        // Just show visual dimensions if we don't have a model name
+        let box = new THREE.Box3().setFromObject(selectedObject);
+        let size = new THREE.Vector3();
+        box.getSize(size);
+        
+        document.getElementById("dimensions-output").innerHTML = `
+            <strong>Visual Dimensions (mm):</strong><br>
+            Width: ${size.x.toFixed(2)} | 
+            Height: ${size.y.toFixed(2)} | 
+            Depth: ${size.z.toFixed(2)}
+        `;
+        return;
+    }
+
+    // Get both database and visual dimensions
+    Promise.all([
+        fetch(`/hardware/dimensions/?name=${encodeURIComponent(modelName)}`)
+            .then(r => r.json()),
+        new Promise(resolve => {
+            let box = new THREE.Box3().setFromObject(selectedObject);
+            let size = new THREE.Vector3();
+            box.getSize(size);
+            resolve({
+                width: size.x,
+                height: size.y,
+                depth: size.z
+            });
+        })
+    ]).then(([dbData, visualDims]) => {
+        let output = '';
+        
+        if (dbData.success) {
+            output += `<strong>Database Dimensions (mm):</strong><br>`;
+            output += `Length: ${dbData.dimensions.length || 'N/A'} | `;
+            output += `Height: ${dbData.dimensions.height || 'N/A'} | `;
+            output += `Width: ${dbData.dimensions.width || 'N/A'}<br>`;
+        }
+        
+        output += `<strong>Visual Dimensions (mm):</strong><br>`;
+        output += `Width: ${visualDims.width.toFixed(2)} | `;
+        output += `Height: ${visualDims.height.toFixed(2)} | `;
+        output += `Depth: ${visualDims.depth.toFixed(2)}`;
+        
+        document.getElementById("dimensions-output").innerHTML = output;
+    });
+}
+
+
+function formatDimensions(dims) {
+    return Object.entries(dims)
+        .filter(([_, value]) => value !== null && value !== undefined)
+        .map(([name, value]) => {
+            const displayName = name
+                .replace('_dimension', '')
+                .replace('_', ' ')
+                .replace(/([a-z])([A-Z])/g, '$1 $2')
+                .toUpperCase();
+            return `${displayName}: ${value}`;
+        }).join(' | ');
+}
+    
+    function resizeSelected() {
+    if (!selectedObject) {
+        alert("No part selected.");
+        return;
+    }
+
+    let scaleX = parseFloat(document.getElementById("scale-x").value) || 1;
+    let scaleY = parseFloat(document.getElementById("scale-y").value) || 1;
+    let scaleZ = parseFloat(document.getElementById("scale-z").value) || 1;
+
+    // Validate scaling factors
+    if (scaleX <= 0 || scaleY <= 0 || scaleZ <= 0) {
+        alert("Scale factors must be positive values.");
+        return;
+    }
+
+    selectedObject.scale.set(scaleX, scaleY, scaleZ);
+    saveState();
+
+    // Update dimensions in database
+    const modelName = selectedObject.userData.modelName;
+    if (modelName) {
+        let box = new THREE.Box3().setFromObject(selectedObject);
+        let size = new THREE.Vector3();
+        box.getSize(size);
+
+        const dimensions = {
+            width: size.x,
+            height: size.y,
+            length: size.z,
+            is_resized: true
+        };
+
+        fetch('/save_dimensions/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken'),
+            },
+            body: JSON.stringify({
+                name: modelName,
+                dimensions: dimensions,
+                is_resized: true
+            })
+        });
+    }
+
+    updateSelectedDimensions();
+    checkFitWithNeighbors(); // Auto-check fit after resize
+}
+
+// Fit detection functionality
+function checkFitWithNeighbors() {
+    if (!selectedObject) {
+        updateFitStatus("No part selected", "error");
+        return;
+    }
+
+    const neighbors = findNearestNeighbors(selectedObject);
+    if (neighbors.length === 0) {
+        updateFitStatus("No nearby parts found", "warning");
+        return;
+    }
+
+    let bestFit = { object: null, distance: Infinity, fitScore: 0, collision: false };
+    let hasPerfectFit = false;
+    let hasCollision = false;
+
+    neighbors.forEach(neighbor => {
+        const fitResult = calculateAdvancedFit(selectedObject, neighbor);
+        
+        if (fitResult.collision) {
+            hasCollision = true;
+            bestFit = { ...fitResult, object: neighbor };
+        } else if (fitResult.isPerfectFit && !hasCollision) {
+            hasPerfectFit = true;
+            bestFit = { ...fitResult, object: neighbor };
+        } else if (fitResult.fitScore > bestFit.fitScore && !hasCollision) {
+            bestFit = { ...fitResult, object: neighbor };
+        }
+    });
+
+    if (hasCollision) {
+        updateFitStatus("Collision detected! Parts are overlapping", "error");
+        highlightCollision(bestFit.object);
+    } else if (hasPerfectFit) {
+        updateFitStatus("Perfect fit detected!", "success");
+        highlightPerfectFit(bestFit.object);
+    } else if (bestFit.fitScore > 70) {
+        updateFitStatus(`Good fit (${Math.round(bestFit.fitScore)}%)`, "good");
+    } else if (bestFit.fitScore > 40) {
+        updateFitStatus(`Moderate fit (${Math.round(bestFit.fitScore)}%) - Needs adjustment`, "moderate");
+    } else {
+        updateFitStatus(`Poor fit (${Math.round(bestFit.fitScore)}%) - Significant adjustment needed`, "poor");
+    }
+}
+
+function calculateAdvancedFit(obj1, obj2) {
+    const bbox1 = new THREE.Box3().setFromObject(obj1);
+    const bbox2 = new THREE.Box3().setFromObject(obj2);
+    
+    // Check for collision (overlapping bounding boxes)
+    const collision = bbox1.intersectsBox(bbox2);
+    
+    const size1 = new THREE.Vector3();
+    const size2 = new THREE.Vector3();
+    bbox1.getSize(size1);
+    bbox2.getSize(size2);
+    
+    const distance = obj1.position.distanceTo(obj2.position);
+    const sizeSimilarity = 1 - Math.abs(size1.length() - size2.length()) / Math.max(size1.length(), size2.length());
+    
+    // Check for perfect alignment (faces touching)
+    const tolerance = 0.1;
+    const isPerfectFit = !collision && (
+        Math.abs(bbox1.max.x - bbox2.min.x) < tolerance || Math.abs(bbox1.min.x - bbox2.max.x) < tolerance ||
+        Math.abs(bbox1.max.y - bbox2.min.y) < tolerance || Math.abs(bbox1.min.y - bbox2.max.y) < tolerance ||
+        Math.abs(bbox1.max.z - bbox2.min.z) < tolerance || Math.abs(bbox1.min.z - bbox2.max.z) < tolerance
+    );
+    
+    let fitScore = 0;
+    if (collision) {
+        fitScore = -100; // Negative score for collisions
+    } else if (isPerfectFit) {
+        fitScore = 100;
+    } else {
+        fitScore = Math.max(0, 100 - distance * 8) * sizeSimilarity;
+    }
+    
+    return {
+        isPerfectFit: isPerfectFit,
+        collision: collision,
+        distance: distance,
+        fitScore: fitScore,
+        sizeSimilarity: sizeSimilarity
+    };
+}
+
+function highlightCollision(neighborObject) {
+    // Create a temporary red highlight effect for collisions
+    const originalMaterial = neighborObject.material;
+    const highlightMaterial = new THREE.MeshBasicMaterial({ 
+        color: 0xff0000, 
+        transparent: true, 
+        opacity: 0.5 
+    });
+    
+    neighborObject.material = highlightMaterial;
+    
+    setTimeout(() => {
+        neighborObject.material = originalMaterial;
+    }, 3000);
+}
+
+function findNearestNeighbors(targetObject, maxDistance = 5) {
+    return findNearestNeighborsOptimized(targetObject, maxDistance);
+}
+
+function setupRealTimeDimensionMonitoring() {
+    setInterval(() => {
+        if (selectedObject) {
+            updateSelectedDimensions();
+        }
+    }, 500); // Update every 500ms
+}
+
+function calculateFit(obj1, obj2) {
+    const bbox1 = new THREE.Box3().setFromObject(obj1);
+    const bbox2 = new THREE.Box3().setFromObject(obj2);
+    
+    const size1 = new THREE.Vector3();
+    const size2 = new THREE.Vector3();
+    bbox1.getSize(size1);
+    bbox2.getSize(size2);
+    
+    const distance = obj1.position.distanceTo(obj2.position);
+    const sizeSimilarity = 1 - Math.abs(size1.length() - size2.length()) / Math.max(size1.length(), size2.length());
+    
+    // Check for perfect alignment (faces touching)
+    const tolerance = 0.1;
+    const isPerfectFit = 
+        Math.abs(bbox1.max.x - bbox2.min.x) < tolerance || Math.abs(bbox1.min.x - bbox2.max.x) < tolerance ||
+        Math.abs(bbox1.max.y - bbox2.min.y) < tolerance || Math.abs(bbox1.min.y - bbox2.max.y) < tolerance ||
+        Math.abs(bbox1.max.z - bbox2.min.z) < tolerance || Math.abs(bbox1.min.z - bbox2.max.z) < tolerance;
+    
+    const fitScore = isPerfectFit ? 100 : Math.max(0, 100 - distance * 10) * sizeSimilarity;
+    
+    return {
+        isPerfectFit: isPerfectFit,
+        distance: distance,
+        fitScore: fitScore,
+        sizeSimilarity: sizeSimilarity
+    };
+}
+
+function updateFitStatus(message, status) {
+    const indicator = document.getElementById('fit-indicator');
+    const messageElement = document.getElementById('fit-message');
+    
+    indicator.className = 'fit-indicator ' + status;
+    messageElement.textContent = message;
+    
+    // Add visual feedback
+    if (status === 'success') {
+        indicator.innerHTML = '✓';
+    } else if (status === 'good') {
+        indicator.innerHTML = '~';
+    } else if (status === 'moderate') {
+        indicator.innerHTML = '!';
+    } else {
+        indicator.innerHTML = '✗';
+    }
+}
+
+function highlightPerfectFit(neighborObject) {
+    // Create a temporary highlight effect
+    const originalMaterial = neighborObject.material;
+    const highlightMaterial = new THREE.MeshBasicMaterial({ 
+        color: 0x00ff00, 
+        transparent: true, 
+        opacity: 0.3 
+    });
+    
+    neighborObject.material = highlightMaterial;
+    
+    setTimeout(() => {
+        neighborObject.material = originalMaterial;
+    }, 2000);
+}
+
+// Auto-fit functionality
+function autoFitSelected() {
+    if (!selectedObject) return;
+    
+    const neighbors = findNearestNeighbors(selectedObject);
+    if (neighbors.length === 0) return;
+    
+    const nearest = neighbors[0];
+    const fitResult = calculateAdvancedFit(selectedObject, nearest);
+    
+    if (fitResult.collision) {
+        // Move away from collision
+        const direction = new THREE.Vector3()
+            .subVectors(selectedObject.position, nearest.position)
+            .normalize();
+        
+        const safeDistance = 1.0; // Safe distance from collision
+        selectedObject.position.add(direction.multiplyScalar(safeDistance));
+        updateFitStatus("Moved away from collision", "moderate");
+    } else if (fitResult.fitScore > 30) {
+        // Smart positioning for better fit
+        const bboxSelected = new THREE.Box3().setFromObject(selectedObject);
+        const bboxNearest = new THREE.Box3().setFromObject(nearest);
+        
+        // Find the closest faces and align them
+        const alignments = [
+            { axis: 'x', dir: 'min', dist: Math.abs(bboxSelected.min.x - bboxNearest.max.x) },
+            { axis: 'x', dir: 'max', dist: Math.abs(bboxSelected.max.x - bboxNearest.min.x) },
+            { axis: 'y', dir: 'min', dist: Math.abs(bboxSelected.min.y - bboxNearest.max.y) },
+            { axis: 'y', dir: 'max', dist: Math.abs(bboxSelected.max.y - bboxNearest.min.y) },
+            { axis: 'z', dir: 'min', dist: Math.abs(bboxSelected.min.z - bboxNearest.max.z) },
+            { axis: 'z', dir: 'max', dist: Math.abs(bboxSelected.max.z - bboxNearest.min.z) }
+        ];
+        
+        // Find the closest alignment
+        const bestAlignment = alignments.reduce((best, current) => 
+            current.dist < best.dist ? current : best
+        );
+        
+        // Apply the alignment
+        switch(bestAlignment.axis) {
+            case 'x':
+                selectedObject.position.x = nearest.position.x + 
+                    (bestAlignment.dir === 'min' ? 
+                     (bboxNearest.max.x - bboxSelected.min.x) : 
+                     (bboxNearest.min.x - bboxSelected.max.x));
+                break;
+            case 'y':
+                selectedObject.position.y = nearest.position.y + 
+                    (bestAlignment.dir === 'min' ? 
+                     (bboxNearest.max.y - bboxSelected.min.y) : 
+                     (bboxNearest.min.y - bboxSelected.max.y));
+                break;
+            case 'z':
+                selectedObject.position.z = nearest.position.z + 
+                    (bestAlignment.dir === 'min' ? 
+                     (bboxNearest.max.z - bboxSelected.min.z) : 
+                     (bboxNearest.min.z - bboxSelected.max.z));
+                break;
+        }
+        
+        updateFitStatus("Auto-aligned for better fit", "good");
+    }
+    
+    saveState();
+    checkFitWithNeighbors();
+}
+
+let spatialGrid = {};
+
+function updateSpatialGrid() {
+    spatialGrid = {};
+    draggableObjects.forEach(obj => {
+        const gridX = Math.floor(obj.position.x / 5);
+        const gridZ = Math.floor(obj.position.z / 5);
+        const key = `${gridX},${gridZ}`;
+        
+        if (!spatialGrid[key]) {
+            spatialGrid[key] = [];
+        }
+        spatialGrid[key].push(obj);
+    });
+}
+
+function findNearestNeighborsOptimized(targetObject, maxDistance = 5) {
+    updateSpatialGrid();
+    
+    const gridX = Math.floor(targetObject.position.x / 5);
+    const gridZ = Math.floor(targetObject.position.z / 5);
+    const neighbors = [];
+    
+    // Check adjacent grid cells
+    for (let x = gridX - 1; x <= gridX + 1; x++) {
+        for (let z = gridZ - 1; z <= gridZ + 1; z++) {
+            const key = `${x},${z}`;
+            if (spatialGrid[key]) {
+                neighbors.push(...spatialGrid[key]);
+            }
+        }
+    }
+    
+    return neighbors.filter(obj => 
+        obj !== targetObject && 
+        targetObject.position.distanceTo(obj.position) <= maxDistance
+    ).sort((a, b) => 
+        targetObject.position.distanceTo(a.position) - targetObject.position.distanceTo(b.position)
+    ).slice(0, 5);
+}
+
+// Magnetic snap functionality
+let magneticSnapEnabled = false;
+let snapThreshold = 0.5; // Distance threshold for snapping
+
+
+function toggleMagneticSnap() {
+    magneticSnapEnabled = !magneticSnapEnabled;
+    const btn = document.getElementById('magnetic-snap-btn');
+    btn.textContent = magneticSnapEnabled ? 'Disable Magnetic Snap' : 'Enable Magnetic Snap';
+    btn.classList.toggle('active', magneticSnapEnabled);
+    
+    if (magneticSnapEnabled) {
+        // Add event listener for transform controls
+        transformControls.addEventListener('objectChange', onObjectChangeMagneticSnap);
+        updateFitStatus("Magnetic snap enabled", "success");
+    } else {
+        transformControls.removeEventListener('objectChange', onObjectChangeMagneticSnap);
+        updateFitStatus("Magnetic snap disabled", "warning");
+    }
+}
+
+function onObjectChangeMagneticSnap() {
+    if (!magneticSnapEnabled || !selectedObject) return;
+    
+    const neighbors = findNearestNeighbors(selectedObject, snapThreshold * 2);
+    if (neighbors.length === 0) return;
+    
+    const nearest = neighbors[0];
+    const distance = selectedObject.position.distanceTo(nearest.position);
+    
+    if (distance <= snapThreshold) {
+        // Apply magnetic snap
+        const direction = new THREE.Vector3()
+            .subVectors(nearest.position, selectedObject.position)
+            .normalize();
+        
+        // Smooth snap movement
+        selectedObject.position.lerp(nearest.position, 0.3);
+        saveState();
+        checkFitWithNeighbors();
+    }
+}
+
+function snapToNearest() {
+    if (!selectedObject) return;
+    
+    const neighbors = findNearestNeighbors(selectedObject);
+    if (neighbors.length === 0) return;
+    
+    const nearest = neighbors[0];
+    const bboxSelected = new THREE.Box3().setFromObject(selectedObject);
+    const bboxNearest = new THREE.Box3().setFromObject(nearest);
+    
+    // Find closest faces and snap accordingly
+    const distances = {
+        x: Math.min(Math.abs(bboxSelected.max.x - bboxNearest.min.x), Math.abs(bboxSelected.min.x - bboxNearest.max.x)),
+        y: Math.min(Math.abs(bboxSelected.max.y - bboxNearest.min.y), Math.abs(bboxSelected.min.y - bboxNearest.max.y)),
+        z: Math.min(Math.abs(bboxSelected.max.z - bboxNearest.min.z), Math.abs(bboxSelected.min.z - bboxNearest.max.z))
+    };
+    
+    const minAxis = Object.keys(distances).reduce((a, b) => distances[a] < distances[b] ? a : b);
+    
+    // Apply snap based on closest axis
+    switch(minAxis) {
+        case 'x':
+            selectedObject.position.x = bboxSelected.max.x < bboxNearest.max.x ? 
+                bboxNearest.min.x - (bboxSelected.max.x - bboxSelected.min.x) / 2 : 
+                bboxNearest.max.x + (bboxSelected.max.x - bboxSelected.min.x) / 2;
+            break;
+        case 'y':
+            selectedObject.position.y = bboxSelected.max.y < bboxNearest.max.y ? 
+                bboxNearest.min.y - (bboxSelected.max.y - bboxSelected.min.y) / 2 : 
+                bboxNearest.max.y + (bboxSelected.max.y - bboxSelected.min.y) / 2;
+            break;
+        case 'z':
+            selectedObject.position.z = bboxSelected.max.z < bboxNearest.max.z ? 
+                bboxNearest.min.z - (bboxSelected.max.z - bboxSelected.min.z) / 2 : 
+                bboxNearest.max.z + (bboxSelected.max.z - bboxSelected.min.z) / 2;
+            break;
+    }
+    
+    saveState();
+    checkFitWithNeighbors();
+}
+    
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+    
+    function toggleResize() {
+        const resizeSection = document.getElementById("resize-fields");
+        resizeSection.style.display = (resizeSection.style.display === "none") ? "block" : "none";
+    }
+    
+    
+
+    function deleteSelected() {
+    if (selectedObject) {
+        // Get the model name before deleting
+        const modelName = selectedObject.userData.modelName;
+        
+        // Remove from scene
+        scene.remove(selectedObject);
+        
+        // Remove from draggable objects
+        const index = draggableObjects.indexOf(selectedObject);
+        if (index > -1) {
+            draggableObjects.splice(index, 1);
+        }
+        
+        selectedObject = null;
+        transformControls.detach();
+        saveState();
+        
+        // Update part count
+        if (modelName && partCounts[modelName]) {
+            partCounts[modelName]--;
+            if (partCounts[modelName] <= 0) {
+                delete partCounts[modelName];
+            }
+            updatePartCounter();
+        }
+    }
+}
+
+
+</script>
+
+    <script>
+        // Helper function to handle file selection and image display
+        function handleFileSelection(event) {
+            const files = event.target.files;
+            if (files.length > 0) {
+                const imageContainer = document.createElement('div');
+                for (let file of files) {
+                    const imgElement = document.createElement('img');
+                    imgElement.src = URL.createObjectURL(file);  
+                    imgElement.style.width = '100px';  
+                    imageContainer.appendChild(imgElement);
+                }
+                document.body.appendChild(imageContainer);  
+            } else {
+                alert('No files selected!');
+            }
+        }
+    
+        // Assign click listeners to each menu item
+        document.getElementById('via-cutsheet').addEventListener('click', function(event) {
+            event.preventDefault();
+            document.getElementById('fileInput').click();
+        });
+    
+        document.getElementById('via-excel-dimensions').addEventListener('click', function(event) {
+            event.preventDefault();
+            document.getElementById('fileInput').click();
+        });
+    
+        document.getElementById('via-utility-client-standard').addEventListener('click', function(event) {
+            event.preventDefault();
+            document.getElementById('fileInput').click();
+        });
+    
+        document.getElementById('via-excel-dimensions-assembly').addEventListener('click', function(event) {
+            event.preventDefault();
+            document.getElementById('fileInput').click();
+        });
+    
+        // Handle file input change event
+        document.getElementById('fileInput').addEventListener('change', handleFileSelection);
+    </script>
+
+    <script>
+        let selectedParts = {};
+        let previewScenes = {};
+        let totalQuantity = 0;
+        let selectedCount = 0;
+
+        document.getElementById('part-type').addEventListener('change', function() {
+    const partType = this.value;
+    const partItemsContainer = document.getElementById('part-items-container');
+
+    partItemsContainer.innerHTML = ''; 
+    if (!partType) return;
+
+    // Fetch 3D models from backend
+    fetch(`/get_3d_models/?part_type=${partType}`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                displayBackendModels(data.models, partType, partItemsContainer);
+            } else {
+                // Fallback to hardcoded options if no backend models
+                displayHardcodedOptions(partType, partItemsContainer);
+            }
+        })
+        .catch(error => {
+            console.error('Error fetching 3D models:', error);
+            displayHardcodedOptions(partType, partItemsContainer);
+        });
+});
+
+        function handleTotalQuantityChange() {
+                totalQuantity = parseInt(this.value) || 0;
+                updateCountDisplay();
+                updateSelectionMessage();
+            }
+
+            // Use both input and change events for maximum responsiveness
+            document.getElementById('total-quantity').addEventListener('input', handleTotalQuantityChange);
+            document.getElementById('total-quantity').addEventListener('change', handleTotalQuantityChange);
+
+            // Initialize on page load
+            document.addEventListener('DOMContentLoaded', function() {
+                const quantityInput = document.getElementById('total-quantity');
+                if (quantityInput.value) {
+                    totalQuantity = parseInt(quantityInput.value) || 0;
+                    updateCountDisplay();
+                    updateSelectionMessage();
+                }
+            });
+
+        function updateCountDisplay() {
+    const countDisplay = document.getElementById('parts-count');
+    if (!countDisplay) return;
+    
+    countDisplay.textContent = `(${selectedCount}/${totalQuantity})`;
+    
+    // Clear all classes first
+    countDisplay.classList.remove('over-limit', 'exact-match');
+    
+    if (selectedCount > totalQuantity && totalQuantity > 0) {
+        countDisplay.classList.add('over-limit');
+    } else if (selectedCount === totalQuantity && totalQuantity > 0) {
+        countDisplay.classList.add('exact-match');
+    }
+}
+
+function displayBackendModels(models, partType, container) {
+    const checkboxContainer = document.createElement('div');
+    checkboxContainer.id = `checkbox-${partType}`;
+    checkboxContainer.innerHTML = `<h4>Select ${document.getElementById('part-type').options[document.getElementById('part-type').selectedIndex].text} Parts:</h4>`;
+
+    const listContainer = document.createElement('div');
+    listContainer.className = 'checkbox-list';
+
+    if (models.length === 0) {
+        listContainer.innerHTML = `
+            <div class="no-models-message">
+                <p>No 3D models available for this part type.</p>
+                <a href="/add_3d_model/" class="add-model-link">
+                    <i class="fas fa-plus-circle"></i>
+                    Add one now
+                </a>
+            </div>
+        `;
+    } else {
+        models.forEach(model => {
+            const checkboxDiv = document.createElement('div');
+            checkboxDiv.className = 'checkbox-item';
+            
+            const checkbox = document.createElement('input');
+            checkbox.type = 'checkbox';
+            checkbox.id = `item-${model.name.replace(/\s+/g, '-').toLowerCase()}`;
+            checkbox.name = `hardware_items_${partType}[]`;
+            checkbox.value = model.name;
+            checkbox.setAttribute('data-image', model.model_url);
+            checkbox.setAttribute('data-dimensions', JSON.stringify(model.dimensions));
+            
+            const label = document.createElement('label');
+            label.htmlFor = checkbox.id;
+            label.textContent = model.name;
+            
+            checkbox.addEventListener('change', function() {
+                handleCheckboxChange(this, model);
+            });
+            
+            checkboxDiv.appendChild(checkbox);
+            checkboxDiv.appendChild(label);
+            listContainer.appendChild(checkboxDiv);
+        });
+    }
+
+    checkboxContainer.appendChild(listContainer);
+    container.appendChild(checkboxContainer);
+}
+
+function handleCheckboxChange(checkbox, model) {
+    // Update count immediately
+    if (checkbox.checked) {
+        selectedCount++;
+    } else {
+        selectedCount--;
+    }
+    
+    updateCountDisplay();
+    updateSelectionMessage();
+
+    // Handle 3D model loading/unloading
+    if (checkbox.checked) {
+        if (!selectedParts[model.name]) {
+            selectedParts[model.name] = {
+                name: model.name,
+                modelUrl: model.model_url,
+                partType: model.part_type,
+                dimensions: model.dimensions
+            };
+            createSelectedPartPreview(model.name, model.model_url, model.dimensions);
+        }
+    } else {
+        if (selectedParts[model.name]) {
+            delete selectedParts[model.name];
+            
+            const previewToRemove = document.querySelector(`.selected-part-preview[data-model-name="${model.name}"]`);
+            if (previewToRemove) {
+                previewToRemove.remove();
+            }
+            
+            if (previewScenes[model.name]) {
+                setTimeout(() => {
+                    previewScenes[model.name].dispose();
+                    delete previewScenes[model.name];
+                }, 0);
+            }
+        }
+    }
+}
+
+function displayProvidedDimensions(dimensions, previewDiv) {
+    const dimensionsDiv = document.createElement('div');
+    dimensionsDiv.className = 'dimensions-container';
+    
+    const title = document.createElement('h5');
+    title.textContent = 'Dimensions in(mm):';
+    dimensionsDiv.appendChild(title);
+    
+    const dimensionsList = document.createElement('div');
+    dimensionsList.className = 'dimensions-list';
+    
+    for (const [dimName, value] of Object.entries(dimensions)) {
+        if (value !== null && value !== undefined && value !== '') {
+            const row = document.createElement('div');
+            row.className = 'dimension-row';
+            
+            const label = document.createElement('span');
+            label.className = 'dimension-label';
+            const displayName = dimName
+                .replace('_dimension', '')
+                .replace('_', ' ')
+                .replace(/([a-z])([A-Z])/g, '$1 $2')
+                .toUpperCase();
+            
+            label.textContent = `${displayName}:`;
+            
+            const val = document.createElement('span');
+            val.className = 'dimension-value';
+            val.textContent = value;
+            
+            row.appendChild(label);
+            row.appendChild(val);
+            dimensionsList.appendChild(row);
+        }
+    }
+    
+    if (dimensionsList.children.length === 0) {
+        const noDimensions = document.createElement('div');
+        noDimensions.className = 'no-dimensions';
+        noDimensions.textContent = 'No dimensions available';
+        dimensionsList.appendChild(noDimensions);
+    }
+    
+    dimensionsDiv.appendChild(dimensionsList);
+    previewDiv.appendChild(dimensionsDiv);
+}
+
+function updateSelectionMessage() {
+    const messageElement = document.getElementById('selection-message');
+    if (!messageElement) return;
+    
+    // Clear all color classes first
+    messageElement.classList.remove('message-success', 'message-warning', 'message-error');
+    
+    if (totalQuantity === 0) {
+        messageElement.textContent = 'Please enter total quantity first';
+        messageElement.classList.add('message-warning');
+    } else if (selectedCount === 0) {
+        messageElement.textContent = 'Please select parts to add to your assembly';
+    } else if (selectedCount < totalQuantity) {
+        messageElement.textContent = `Select ${totalQuantity - selectedCount} more part(s)`;
+        messageElement.classList.add('message-warning');
+    } else if (selectedCount === totalQuantity) {
+        messageElement.textContent = 'Assembly complete! You can now save or export';
+        messageElement.classList.add('message-success');
+    } else {
+        messageElement.textContent = `You've selected ${selectedCount - totalQuantity} extra part(s)`;
+        messageElement.classList.add('message-error');
+    }
+}
+
+    async function displayModelDimensions(modelName, modelUrl, previewDiv) {
+    try {
+        // First check if we have this hardware in our database
+        const response = await fetch(`/hardware/dimensions/?name=${encodeURIComponent(modelName)}`);
+        
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        
+        const data = await response.json();
+        
+        if (data.success && data.dimensions) {
+            // Create dimensions container
+            const dimensionsDiv = document.createElement('div');
+            dimensionsDiv.className = 'dimensions-container';
+            
+            // Add title
+            const title = document.createElement('h5');
+            title.textContent = 'Dimensions in(mm):';
+            dimensionsDiv.appendChild(title);
+            
+            // Create a container for dimension rows
+            const dimensionsList = document.createElement('div');
+            dimensionsList.className = 'dimensions-list';
+            
+            // Add each dimension that has a value
+            for (const [dimName, value] of Object.entries(data.dimensions)) {
+                if (value !== null && value !== undefined) {
+                    const row = document.createElement('div');
+                    row.className = 'dimension-row';
+                    
+                    const label = document.createElement('span');
+                    label.className = 'dimension-label';
+                    // Clean up the dimension name for display
+                    const displayName = dimName
+                        .replace('_dimension', '')  // Remove '_dimension' suffix
+                        .replace('_', ' ')          // Replace underscores with spaces
+                        .replace(/([a-z])([A-Z])/g, '$1 $2')  // Add space before capital letters
+                        .toUpperCase();              // Convert to uppercase
+                    
+                    label.textContent = `${displayName}:`;
+                    
+                    const val = document.createElement('span');
+                    val.className = 'dimension-value';
+                    val.textContent = value;
+                    
+                    row.appendChild(label);
+                    row.appendChild(val);
+                    dimensionsList.appendChild(row);
+                }
+            }
+            
+            dimensionsDiv.appendChild(dimensionsList);
+            previewDiv.appendChild(dimensionsDiv);
+        } else {
+            // Optional: Add a message if no dimensions are available
+            const noDimensions = document.createElement('div');
+            noDimensions.className = 'no-dimensions';
+            noDimensions.textContent = 'No dimensions available';
+            previewDiv.appendChild(noDimensions);
+        }
+    } catch (error) {
+        console.error('Error fetching dimensions:', error);
+        // Optional: Show error message to user
+        const errorMsg = document.createElement('div');
+        errorMsg.className = 'dimension-error';
+        errorMsg.textContent = 'Could not load dimensions';
+        previewDiv.appendChild(errorMsg);
+    }
+}
+    
+        function createSelectedPartPreview(modelName, modelUrl, dimensions) {
+            const container = document.getElementById('selected-parts-list');
+            
+            if (document.querySelector(`.selected-part-preview[data-model-name="${modelName}"]`)) {
+                return;
+            }
+
+            const previewDiv = document.createElement('div');
+            previewDiv.className = 'selected-part-preview model-preview';
+            previewDiv.setAttribute('data-model-url', modelUrl);
+            previewDiv.setAttribute('data-model-name', modelName);
+            previewDiv.draggable = true;
+
+            const title = document.createElement('h4');
+            title.textContent = modelName;
+            previewDiv.appendChild(title);
+            
+            const canvas = document.createElement('canvas');
+            canvas.className = 'preview-canvas';
+            previewDiv.appendChild(canvas);
+
+            // Use provided dimensions instead of fetching
+            displayProvidedDimensions(dimensions, previewDiv);
+            container.appendChild(previewDiv);
+
+
+            // Initialize Three.js scene for preview with improved lighting
+            const scene = new THREE.Scene();
+            const camera = new THREE.PerspectiveCamera(75, 150/120, 0.1, 10);
+            const renderer = new THREE.WebGLRenderer({ 
+                canvas, 
+                antialias: true, 
+                alpha: true,
+                preserveDrawingBuffer: true
+            });
+            renderer.setSize(150, 120);
+            
+            // IMPROVED PREVIEW LIGHTING
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.8); // Bright ambient
+            scene.add(ambientLight);
+            
+            const directionalLight1 = new THREE.DirectionalLight(0xffffff, 0.6);
+            directionalLight1.position.set(1, 1, 1);
+            scene.add(directionalLight1);
+            
+            const directionalLight2 = new THREE.DirectionalLight(0xffffff, 0.4);
+            directionalLight2.position.set(-1, 0.5, -1);
+            scene.add(directionalLight2);
+
+            // Load the model
+            const loader = new THREE.GLTFLoader();
+            loader.load(modelUrl, function (gltf) {
+                const model = gltf.scene;
+                
+                // Fix materials in preview as well
+                model.traverse(function(child) {
+                    if (child.isMesh && child.material) {
+                        if (child.material.color && child.material.color.getHex() < 0x333333) {
+                            child.material.color.setHex(0x666666);
+                        }
+                        child.material.needsUpdate = true;
+                    }
+                });
+                
+                model.scale.set(0.8, 0.8, 0.8);
+                scene.add(model);
+
+                // Set up camera
+                camera.position.set(0, 0, 2);
+                
+                // Animation loop
+                function animate() {
+                    requestAnimationFrame(animate);
+                    model.rotation.y += 0.01;
+                    renderer.render(scene, camera);
+                }
+                animate();
+
+                // Store scene reference for cleanup
+                previewScenes[modelName] = {
+                    scene: scene,
+                    camera: camera,
+                    renderer: renderer,
+                    model: model,
+                    animate: animate,
+                    dispose: function() {
+                        // Clean up resources
+                        scene.clear();
+                        renderer.dispose();
+                    }
+                };
+            });
+            
+            // Enable drag and drop (existing code remains the same)
+            previewDiv.addEventListener('dragstart', (event) => {
+                event.dataTransfer.setData('modelUrl', modelUrl);
+                event.dataTransfer.setData('modelName', modelName);
+                
+                const dragPreview = document.createElement('div');
+                dragPreview.style.width = '100px';
+                dragPreview.style.height = '100px';
+                dragPreview.style.background = '#eee';
+                dragPreview.style.border = '1px dashed #999';
+                document.body.appendChild(dragPreview);
+                event.dataTransfer.setDragImage(dragPreview, 50, 50);
+                
+                setTimeout(() => {
+                    document.body.removeChild(dragPreview);
+                }, 0);
+            });
+        }
+
+
+        function enableGLBDrag(modelUrl) {
+            const container = document.getElementById('image-display');
+            container.innerHTML = '';  // Clear previous content
+        
+            // Create a div container for the 3D preview
+            const previewDiv = document.createElement('div');
+            previewDiv.style.width = '200px';
+            previewDiv.style.height = '200px';
+            previewDiv.style.border = '1px solid #000';
+            previewDiv.style.cursor = 'grab';
+            previewDiv.setAttribute('data-model-url', modelUrl);
+            previewDiv.draggable = true;
+        
+            container.appendChild(previewDiv);
+        
+            // Three.js scene for preview
+            const previewScene = new THREE.Scene();
+            const previewCamera = new THREE.PerspectiveCamera(75, 1, 0.1, 10);
+            const previewRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            previewRenderer.setSize(200, 200);
+            previewDiv.appendChild(previewRenderer.domElement);
+        
+            // Add lighting
+            const light = new THREE.AmbientLight(0xffffff, 1);
+            previewScene.add(light);
+        
+            const loader = new THREE.GLTFLoader();
+            loader.load(modelUrl, function (gltf) {
+                const model = gltf.scene;
+                model.scale.set(0.8, 0.8, 0.8);  // Scale the model to fit
+                previewScene.add(model);
+        
+                previewCamera.position.set(0, 0, 2);
+        
+                function animatePreview() {
+                    requestAnimationFrame(animatePreview);
+                    model.rotation.y += 0.01; // Rotate slightly to show details
+                    previewRenderer.render(previewScene, previewCamera);
+                }
+                animatePreview();
+            });
+        
+            // Enable dragging for the preview
+            previewDiv.addEventListener('dragstart', (event) => {
+                event.dataTransfer.setData('modelUrl', modelUrl);
+            });
+        }
+        
+        
+    </script>
+    
+
+    
+    <script>
+    // Get popup close elements only (Save Assembly functionality removed)
+    const popupOverlay = document.getElementById('popup-overlay');
+    const popupClose = document.getElementById('popup-close');
+    const yesButton = document.getElementById('yes-btn');
+
+    // Close popup when clicking "x" in popup header
+    popupClose.addEventListener('click', () => {
+        popupOverlay.style.display = 'none'; // Hide overlay
+    });
+
+    // Close popup when clicking outside of it
+    popupOverlay.addEventListener('click', (event) => {
+        if (event.target === popupOverlay) {
+            popupOverlay.style.display = 'none'; // Hide overlay
+        }
+    });
+
+    // Submit form and redirect when clicking "Yes" on popup
+    yesButton.addEventListener('click', () => {
+        window.location.href = '/c3/'; // Replace with your desired redirect URL
+    });
+</script>
+
+   
+
+    <script>
+        // Add these functions to your existing JS code
+
+function saveState() {
+    // Get current state of all draggable objects
+    let state = draggableObjects.map(obj => ({
+        uuid: obj.uuid,
+        position: obj.position.clone(),
+        rotation: obj.rotation.clone(),
+        scale: obj.scale.clone(),
+        modelUrl: obj.userData.modelUrl || ''
+    }));
+    
+    if (historyIndex < history.length - 1) {
+        history = history.slice(0, historyIndex + 1);
+    }
+    history.push(state);
+    historyIndex = history.length - 1;
+}
+
+function exportGLB(toDB = false) {
+    const exporter = new THREE.GLTFExporter();
+
+    const exportGroup = new THREE.Group();
+    draggableObjects.forEach((obj, index) => {
+        const clone = obj.clone();
+        clone.userData.partId = `part-${index}`; // Or use your actual part IDs
+        exportGroup.add(clone);
+    });
+
+    const options = {
+        binary: true,
+        trs: true,
+        onlyVisible: true,
+        animations: []
+    };
+
+    exporter.parse(exportGroup, function (glb) {
+        const blob = new Blob([glb], { type: 'application/octet-stream' });
+        const reader = new FileReader();
+        reader.onload = function () {
+            const base64data = reader.result.split(',')[1];
+
+            if (toDB) {
+                document.getElementById('glb-data').value = 'data:application/octet-stream;base64,' + base64data;
+
+                let sceneState = draggableObjects.map(obj => ({
+                    uuid: obj.uuid,
+                    position: obj.position,
+                    rotation: obj.rotation,
+                    scale: obj.scale,
+                    modelUrl: obj.userData.modelUrl || ''
+                }));
+                document.getElementById('scene-data').value = JSON.stringify(sceneState);
+
+                // Submit using fetch instead of form submit
+                const form = document.getElementById('assembly-form');
+                const formData = new FormData(form);
+
+                fetch(form.action, {
+                    method: 'POST',
+                    body: formData,
+                    headers: {
+                        'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+                    },
+                })
+                .then(response => {
+                    if (response.ok) return response.json();
+                    return response.text().then(text => { throw new Error(text) });
+                })
+                .then(data => {
+                    if (data.success) {
+                        alert('Assembly saved successfully!');
+                        // Optionally reload form or redirect
+                        window.location.reload();
+                    } else {
+                        alert('Error: ' + (data.error || 'Invalid form'));
+                    }
+                })
+                .catch(error => {
+                    console.error('Form submit error:', error);
+                    alert('Form submission failed. Check console for details.');
+                });
+
+            } else {
+                downloadGLB(base64data, 'assembly.glb');
+            }
+        };
+        reader.readAsDataURL(blob);
+    }, options);
+}
+
+
+
+function downloadGLB(base64data, filename) {
+    const link = document.createElement('a');
+    link.href = 'data:application/octet-stream;base64,' + base64data;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+}
+
+// Call this after DOM is loaded
+document.addEventListener("DOMContentLoaded", () => {
+    init();
+    addExportButtons();
+    updatePartCounter(); // Initialize empty counter
+
+    // ... rest of your existing DOMContentLoaded code
+});
+    </script>
+
+
+{% endblock %}
+
+
+
+
+

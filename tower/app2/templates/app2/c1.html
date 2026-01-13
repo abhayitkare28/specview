@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Web Page</title>
+    {% load static %}
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f8f8f8;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        header, footer {
+            background-color: #5e99f5;
+            color: white;
+            padding: 10px 20px;
+            position: fixed;
+            width: 100%;
+            z-index: 1000;
+        }
+
+        header {
+            top: 0;
+        }
+
+        footer {
+            bottom: 0;
+            text-align: center;
+            padding: 15px;
+        }
+
+        .navbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 20px; /* Adjust to control overall padding */
+        }
+        
+        .header-title {
+            color: #ffcc00;
+            font-size: 22px;
+            margin: 0 5px 0 10px; /* Controls space around title */
+            white-space: nowrap;
+        }
+        
+        .menu {
+            display: flex;
+            gap: 5px; /* Control the spacing between menu items */
+        }
+        
+        .logo img {
+            height: 40px;
+            width: auto;
+            margin-left: -5px;
+        }
+        
+        
+        
+        .menu > div {
+            position: relative; /* Make dropdown container relative */
+            display: inline-block; /* Keep links in a row */
+            margin-left:20px;
+           
+        }
+        
+        .menu > div > a {
+            margin: 0 10px;
+            color: white;
+            text-decoration: none;
+            padding: 5px 5px;
+            transition: background-color 0.3s ease;
+            position: relative;
+        }
+        
+        .menu > div > a:hover {
+            background-color: #0056b3;
+            border-radius: 5px;
+        }
+        
+        /* Header dropdown styling */
+        .header-dropdown {
+            display: none;
+            position: absolute;
+            background-color: white;
+            top: 130%; /* Align directly below the link */
+            left: 0;
+            min-width: 160px;
+            box-shadow: 0px 8px 16px rgba(0,0,0,0.2);
+            z-index: 1;
+            left: -32px; /* Shift dropdown left by 10px */
+        
+        }
+        
+        
+        .header-dropdown a {
+            padding: 7px 12px;
+            color: black;
+            text-decoration: none;
+            display: block;
+            text-align: center;
+        }
+        
+        .header-dropdown a:hover {
+            background-color: #ffcc00;
+        }
+        
+        /* Show dropdown on hover */
+        .menu > div:hover .header-dropdown {
+            display: block; /* Show dropdown when hovering over the container */
+        }
+        
+        /* Nested dropdown styling */
+        .nested-dropdown {
+            display: none;
+            position: absolute;
+            background-color: white;
+            top: 10px; /* Align to the top of the dropdown */
+            left: 80%; /* Position to the right of the parent */
+            min-width: 180px;
+            box-shadow: 0px 8px 16px rgba(0, 0, 0, 0.2);
+            z-index: 2;
+        }
+        
+        .dropdown-item:hover .split-screen-dropdown {
+            display: block;
+        }
+        
+        /* Show the specific dropdown when hovering on Hardware */
+        .dropdown-item:hover .hardware-dropdown {
+            display: block;
+        }
+        
+        /* Show the specific dropdown when hovering on Assembly */
+        .dropdown-item:hover .assembly-dropdown {
+            display: block;
+        }
+        
+        
+        .search input {
+            padding: 3px;
+            border: none;
+            border-radius: 5px;
+            margin-right: 30px;
+            margin-left:25px;
+            width:50%;
+        }
+
+        footer p {
+            margin: 0;
+            font-size: 14px;
+        }
+
+        .sidebar {
+            width: 180px;
+            background-color: #e6f0ff;
+            padding: 15px;
+            position: fixed;
+            top: 60px;
+            bottom: 1px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            box-shadow: 2px 0 5px rgba(0, 0, 0, 0.1);
+            z-index: 1000;
+
+        }
+
+        .dropdown-btn {
+            background-color: #0056b3;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            cursor: pointer;
+            width: 100%;
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 16px;
+            position: relative;
+        }
+
+        .dropdown-content {
+            display: none;
+            flex-direction: column;
+            width: 80%;
+            background-color: white;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+            position: absolute;
+            z-index: 100;
+            text-align: center;
+            top: 50px;
+        }
+
+        .dropdown-content a {
+            padding: 2px 6px;
+            text-decoration: none;
+            color: black;
+            display: block;
+            text-align: center;
+        }
+
+        .dropdown-content a:hover {
+            background-color: #ffcc00;
+        }
+
+        .home-btn {
+            background-color: #ffcc00;
+            color: black;
+            padding: 10px 20px;
+            border: none;
+            cursor: pointer;
+            width: 100%;
+            text-align: center;
+            font-size: 16px;
+            display: flex;
+        }
+
+        .home-btn i {
+            margin-right: 10px;
+            margin-left: 25px;
+        }
+
+        .sidebar a {
+            margin-top: 8px;
+            color: #0056b3;
+            text-decoration: none;
+            font-size: 16px;
+            padding: 10px 0;
+            width: 100%;
+            text-align: center;
+            background-color: #e3e3e3;
+            border-radius: 5px;
+        }
+
+        .sidebar a:hover {
+            background-color: #ffcc00;
+        }
+
+     
+        .container-wrapper {
+            display: flex;
+            justify-content: flex-start;
+            padding: 1px;
+            margin-top: 80px;
+            margin-left: 400px;
+        }
+        
+        .content-container {
+            background-color: white;
+            border-radius: 5px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+            width: 70%;
+            padding: 10px;
+            margin-top: 20px;
+            position: relative;
+        }
+        
+        .container-header {
+            background-color: #ffcc00;
+            color: black;
+            font-weight: bold;
+            padding: 10px;
+            border-radius: 5px 5px 0 0;
+            margin: -10px -10px 10px -10px;
+        }
+        
+        .form {
+            padding: 20px;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .form-group label {
+            flex: 1;
+            margin-right: 10px;
+        }
+        
+        .form-group select,
+        .form-group input {
+            flex: 2;
+            padding: 5px;
+        }
+        
+        .save-btn {
+            background-color: #0056b3;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            cursor: pointer;
+            display: block;
+            margin: 20px auto 0;
+            border-radius: 5px;
+        }
+        
+        /* Line & Tower Hardware Dropdown */
+        .hardware-options-container {
+            position: relative;
+        }
+        
+        .hardware-options {
+            display: none;
+            position: absolute;
+            top: 100%; /* Adjust this value as needed */
+            right: 0; /* Align the dropdown to the right of the container */
+            width: 200px;
+            background-color: #f9f9f9;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            padding: 10px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+        
+        .hardware-item {
+            padding: 5px;
+            cursor: pointer;
+        }
+        
+        .hardware-item:hover {
+            background-color: #e0e0e0;
+        }
+        
+        /* Show dropdown on hover */
+        .hardware-options-container:hover .hardware-options {
+            display: block;
+        }
+        
+        /* Clevis Eye Dropdown (hidden by default) */
+        .clevis-eye-options-container {
+            position: relative;
+        }
+        
+        .clevis-eye-options {
+            display: none;
+            position: absolute;
+            top: 100%; /* Adjust this value as needed */
+            left: 100%; /* Align it to the right of the Clevis Eye item */
+            width: 150px;
+            background-color: #f9f9f9;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            padding: 10px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+        
+        .clevis-eye-options div {
+            padding: 5px;
+            cursor: pointer;
+        }
+        
+        .clevis-eye-options div:hover {
+            background-color: #e0e0e0;
+        }
+
+        /* Highlight selected hardware item */
+        .hardware-item.selected {
+            background-color: #c0c0c0; /* Change this color to your desired highlight color */
+            font-weight: bold; /* Optional: make selected item bold */
+        }
+
+        .selected-options-container {
+            margin-top: 20px;
+            padding: 10px;
+            background-color: #f9f9f9;
+            border-radius: 5px;
+            border: 1px solid #ddd;
+        }
+        
+        .selected-option {
+            margin: 5px 0;
+            display: flex;
+            align-items: center;
+        }
+        
+        .selected-option input[type="checkbox"] {
+            margin-right: 10px;
+        }
+        
+        .selected-option span {
+            font-weight: bold;
+        }
+        
+        .selected-options-container h3 {
+            margin-bottom: 15px;
+        }
+        
+        img.selected-image {
+            width: 50px;
+            height: 50px;
+            object-fit: cover;
+            margin-left: 10px;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+        }
+        
+        
+        /* Popup Overlay - Hidden by Default */
+        .popup-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: none; /* Hidden by default */
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+        }
+        
+        .popup {
+            background-color: white;
+            padding: 20px;
+            border-radius: 0 0 10px 10px; /* Rounded only at the bottom */
+            text-align: center;
+            width: 500px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+            display: none; /* Hidden by default */
+            position: relative;
+        }
+        
+        .popup .popup-header {
+            background-color: #ffec00;
+            color: black;
+            font-size: 12px;
+            padding: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+            margin-bottom: 20px;
+            box-sizing: border-box;
+        }
+        
+        .popup-close {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            cursor: pointer;
+            font-size: 24px;
+            color: black;
+        }
+        
+        .popup h3 {
+            font-size: 16px;
+            color: black;
+        }
+        
+        .popup .popup-btn {
+            padding: 10px 20px;
+            margin: 10px;
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+            border-radius: 10px;
+            color: white;
+            transition: background-color 0.3s ease;
+        }
+        
+        .popup-btn.blue {
+            background-color: #007bff;
+        }
+        
+        .popup-btn.red {
+            background-color: red;
+        }
+        
+        .popup-btn:hover {
+            opacity: 0.9;
+        }
+        
+
+        .scrolling-dropdown {
+            max-height: 200px; /* Adjust this value based on your design */
+            overflow-y: auto; /* Enable vertical scrolling */
+            border: 1px solid #ccc; /* Optional: Add a border for better visibility */
+            padding: 5px; /* Optional: Add padding inside the dropdown */
+            background-color: white; /* Optional: Match the dropdown's background color */
+        }
+        
+        .hardware-item {
+            padding: 8px 12px; /* Add padding for better usability */
+            cursor: pointer; /* Change cursor to pointer on hover */
+        }
+        
+        .hardware-item:hover {
+            background-color: #f0f0f0; /* Highlight item on hover */
+        }
+        
+        /* Style for the dropdown link */
+        .dropdownl {
+            position: relative;
+            display: inline-block;
+            margin-left:30px;
+            padding:-5px;
+           
+        }
+    
+        .dropdown-link {
+            display: block;
+            padding: 10px 15px;
+            color: #333;
+            text-decoration: none;
+            background-color: #f8f9fa;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 10px;
+            transition: background-color 0.3s ease;
+        }
+        
+        .dropdown-link:hover {
+            background-color: #e2e6ea;
+        }
+        
+        /* Hidden by default (not displayed) */
+        .dropdown-contentl {
+            display: none;
+            position: absolute;
+            background-color: #ffffff;
+            min-width: 160px;
+            box-shadow: 0px 8px 16px 0px rgba(0,0,0,0.2);
+            z-index: 1;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        
+        /* Style for dropdown items */
+        .dropdown-contentl a {
+           
+            padding: 8px 5px;
+            text-decoration: none;
+            display: block;
+            font-size: 12px;
+            text-align:center;
+        }
+        
+        .dropdown-contentl a:hover {
+            background-color: #f1f1f1;
+        }
+        
+        /* Show the dropdown content on hover */
+        .dropdownl:hover .dropdown-contentl {
+            display: block;
+        }
+        
+        /* Adjust dropdown link for better alignment */
+        .dropdown-link {
+            display: flex;
+            align-items: center;
+            padding:-5px;
+            margin-bottom:15px;
+        }
+        
+        .dropdown-link i {
+            margin-right: 8px;
+            font-size:10px;
+        }
+
+       
+        
+    </style>
+</head>
+<body>
+    <!-- Header Section -->
+    <header>
+        <div class="navbar">
+            <div class="logo">
+                <a href="#"><img src="{% static 'app2/images/logo1.png' %}" alt="Logo"></a>
+            </div>
+            <h5 class="header-title">Material Matrix Viewer</h5> <!-- Title added here -->
+
+            <div class="menu">
+                <div>
+                    <a href="#">File</a>
+                    <div class="header-dropdown">
+                        <a href="{% url 'blank_page' %}">New</a>
+                        <a href="#">Save</a>
+                        <a href="#">Save As</a>
+                        <a href="#">Create New Template</a>
+                        <a href="#">Create New Cover Sheet</a>
+                    </div>
+                </div>
+
+                <div>
+                    <a href="#">Edit</a>
+                    <div class="header-dropdown">
+                        <a href="#">Material Dimension</a>
+                        <a href="#">Dimension Override</a>
+                        <a href="{% url 'general_catalog_list' %}">General Catalog</a>  
+                        <a href="{% url 'cutsheet_list1' %}">Cutsheet Catalog</a>
+                        <a href="#">Rendering</a>
+                        <a href="#">Zoom In</a>
+                        <a href="#">Zoom Out</a>
+                    </div>
+                </div>
+
+                <div>
+                    <a href="#">View</a>
+                    <div class="header-dropdown">
+                        <div class="dropdown-item">
+                            <a href="#">Split Screen</a>
+                            <div class="nested-dropdown split-screen-dropdown">
+                                <a href="{% url 'v1' %}">3D With Assembly & Structure List</a>
+                                <a href="{% url 'v3' %}">Assembly & Structure List With Assembly Breakdown</a>
+                                <a href="{% url 'v4' %}">Assembly & Structure List with Total BOM</a>
+                                <a href="{% url 'v5' %}">Assembly Breakdown With Total BOM</a>
+                                <a href="{% url 'v6' %}">Assembly Breakdown With Numerals</a>
+                                <a href="{% url 'v7' %}">Total BOM With Numerals</a>
+                                <a href="{% url 'v8' %}">Assembly & Structure List With Numerals</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+
+                
+                <div>
+                    <a href="#">Import</a>
+                    <div class="header-dropdown">
+                        <div class="dropdown-item">
+                            <a href="#">Hardware</a>
+                            <div class="nested-dropdown hardware-dropdown">
+                                <a href="{% url 'hardware_list' %}">Via Cutsheet</a>
+                                <a href="{% url 'upload_hardware' %}">Via File Upload</a>    
+                            </div>
+                        </div>
+                        <div class="dropdown-item">
+                            <a href="#">Assembly</a>
+                            <div class="nested-dropdown assembly-dropdown">
+                                <a href="{% url 'assembly_list' %}" >Via Utility/Client Standard</a>
+                                <a href="{% url 'upload_assembly' %}" >Via File Upload</a>    
+                            </div>
+                        </div>
+                        <a href="{% url 'coversheet_list' %}">Coversheet</a>
+                    </div>
+                </div>
+                <input type="file" id="fileInput" accept="image/*" style="display: none;" />
+
+                <div>
+                    <a href="#">Tabs</a>
+                    <div class="header-dropdown">
+                        <a href="{% url 'get_material' %}">Assembly & Structure List</a>
+                        <a href="{% url 'tab2' %}">Assembly Breakdown</a>
+                        <a href="{% url 'tab3' %}">Total BOM</a>
+                        <a href="{% url 'tab4' %}">Numerals</a>
+                        <a href="{% url 'tab5' %}">Removals</a>
+                        <a href="{% url 'tab6' %}">Catalog</a>
+                        <a href="{% url 'upload_cutsheet' %}">Cutsheet Database</a>
+
+                    </div>
+                </div>
+
+                <div>
+                    <a href="#">Create</a>
+                    <div class="header-dropdown">
+                        <a href="{% url 'c1' %}">Assembly</a>
+                        <div class="dropdown-item">
+                            <a href="#">Hardware</a>
+                            <div class="nested-dropdown assembly-dropdown">
+                                <a href="{% url 'c2' %}" >From Existing</a>
+                                <a href="#" >New</a>     
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <a href="#">Analyze</a>
+                    <div class="header-dropdown">
+                        <a href="{% url 'a1' %}">Fit Check</a>
+                        <a href="{% url 'a2' %}">Part Swap Check</a>
+                        <a href="{% url 'a3' %}">Basic Strength Check</a>
+                        <a href="{% url 'a5' %}">In-Depth Strength Check</a>
+                    </div>
+                </div>
+
+                <div>
+                    <a href="#">Settings</a>
+                    <div class="header-dropdown">
+                        
+                    </div>
+                </div>
+            </div>
+            <div class="search">
+                <input type="text" placeholder="Search">
+            </div>
+        </div>
+    </header>
+
+    
+     <!-- Sidebar Section -->
+     <div class="sidebar">
+        <button class="dropdown-btn">+ New</button>
+        <div class="dropdown-content">
+            <a href="{% url 'blank_page' %}">Blank Document</a>
+            <a href="#">Create from Template</a>
+        </div>
+
+        <a href="{% url 'companies' %}?company_name={{ company_name }}"><i class="fas fa-building"></i> Client Management</a>
+    
+    {% if company_names %}
+    <div class="dropdownl">
+        <a href="#" class="dropdown-link">
+            <i class="fa fa-circle"></i> {{ company_name }}
+        </a>
+        <div class="dropdown-contentl">
+            {% for name in company_names %}
+                <a href="{% url 'companies' %}?company_name={{ name.0 }}">{{ name.1 }}</a>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+        
+        <button class="home-btn" onclick="window.location.href='{% url 'home' %}';">
+            <i class="fas fa-home"></i> Home
+        </button>
+
+        <!-- Sidebar Links -->
+        <a href="#"><i class="fas fa-info-circle"></i> About</a>
+        <a href="#"><i class="fas fa-envelope"></i> Contact Us</a>
+        <a href="#"><i class="fas fa-question-circle"></i> Help</a>
+
+    </div>
+
+
+  
+    <div class="container-wrapper">
+        <div class="content-container">
+            <div class="container-header">Assembly Creation</div>
+            <!-- Assembly Creation Form -->
+            <div class="form">
+                <div class="form-group">
+                    <label>Select Parts Database</label>
+                    <select>
+                        <option>Database Menu</option>
+                        <option>Hubbell</option>
+                        <option>MacLean</option>
+                        <option>Georgia Power</option>
+                        <option>MidAmerican</option>
+                        <option>CenterPoint</option>
+                        <option>Blattner</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Enter Assembly Name</label>
+                    <input type="text">
+                </div>
+                <div class="form-group">
+                    <label>Total quantity of parts in assembly</label>
+                    <input type="number">
+                </div>
+                <div class="form-group">
+                    <label>Filter through to select type of part number</label>
+                    <select id="part-type-select">
+                        <option value="">Select an Option</option>
+                        <option value="line-tower">Line & Tower Hardware</option> 
+                        <option value="suspension">Suspension Clamps</option>
+                        <option value="deadends">Deadends</option> 
+                        <option value="splices">Splices & Sleeves</option> 
+                        <option value="terminals">Terminals & Taps</option> 
+                        <option value="conductor">Conductor Protection</option>
+                    </select>
+                </div>
+    
+                <!-- Additional Dropdown for Line & Tower Hardware -->
+                <div class="form-group hardware-options-container">
+                    <div class="hardware-options scrolling-dropdown">
+                        <div class="hardware-item" data-image="/media/hardware_images/admin_image.jpg">Clevis Eye</div>
+                        <div class="hardware-item" data-image="/media/hardware_images/admin_image.jpg">Corona Free Clevis Clevis</div>
+                        <div class="hardware-item" data-image="/media/hardware_images/admin_image.jpg">Hot Line Clevis Clevis</div>
+                        <div class="hardware-item" data-image="/media/hardware_images/admin_image.jpg">Hot Line Oval Eye PAD Eye</div>
+                        <div class="hardware-item" data-image="/media/hardware_images/admin_image.jpg">Hot Line Socket Clevis</div>
+                        <div class="hardware-item" data-image="/media/hardware_images/admin_image.jpg">Hot Line SocketEye</div>
+                        <div class="hardware-item" data-image="/media/hardware_images/admin_image.jpg">Hot Line Socket Y-Clevis</div>
+                        <div class="hardware-item" data-image="/media/hardware_images/admin_image.jpg">Socket Eye</div>
+                        <div class="hardware-item" data-image="/media/hardware_images/admin_image.jpg">Socket Clevis</div>
+                        <div class="hardware-item" data-image="/media/hardware_images/admin_image.jpg">Socket -Socket</div>
+                    </div>
+                </div>
+                
+                    
+                <button class="save-btn" id="save-btn">Save</button>
+            </div>
+    
+            <!-- Container for selected options -->
+            <div class="selected-options-container">
+                <div id="selected-items"></div>
+                <img id="selected-image" src="" alt="Selected Hardware Image" style="display: none;">
+            </div>
+        </div>
+    </div>
+    
+    
+    
+
+    <!-- Hidden File Input to Trigger Folder Selection -->
+    <input type="file" id="fileInput" style="display: none;" webkitdirectory accept="image/*" />
+    
+    
+
+
+    <div class="popup-overlay" id="popup-overlay">
+        <div class="popup" id="popup1">
+            <div class="popup-header">
+                <span class="popup-close" id="popup-close">&times;</span>
+                <h3>Is current piece the last of the assembly in any direction?</h3>
+            </div>
+            <button class="popup-btn blue" id="yes-btn">Yes</button>
+            <button class="popup-btn red" id="no-btn">No</button>
+        </div>
+    </div>
+
+    
+    
+    
+    {% comment %} <!-- Footer Section -->
+    <footer>
+        <p>&copy; 2024 Your Company Name. All Rights Reserved.</p>
+    </footer> {% endcomment %}
+
+
+    <script>
+        // Toggle dropdown on button click
+        document.querySelector('.dropdown-btn').addEventListener('click', function(event) {
+            var dropdownContent = document.querySelector('.dropdown-content');
+            dropdownContent.style.display = dropdownContent.style.display === 'flex' ? 'none' : 'flex';
+            event.stopPropagation();  // Prevent event from bubbling to document click handler
+        });
+    
+        // Close dropdown when clicking outside of it
+        document.addEventListener('click', function(event) {
+            var dropdownContent = document.querySelector('.dropdown-content');
+            var dropdownBtn = document.querySelector('.dropdown-btn');
+            
+            if (!dropdownContent.contains(event.target) && !dropdownBtn.contains(event.target)) {
+                dropdownContent.style.display = 'none';
+            }
+        });
+    </script>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            const partTypeSelect = document.getElementById("part-type-select");
+            const hardwareOptions = document.querySelector(".hardware-options");
+        
+            // Function to toggle link visibility
+            function toggleLinks() {
+                if (partTypeSelect.value === "line-tower") {
+                    hardwareOptions.style.display = "block"; // Show the links
+                } else {
+                    hardwareOptions.style.display = "none"; // Hide the links
+                }
+            }
+        
+            // Listen for changes on the select dropdown
+            partTypeSelect.addEventListener("change", toggleLinks);
+        });
+        
+    
+    </script>
+
+    <script>
+        // Get elements
+        const saveButton = document.getElementById('save-btn');
+        const popupOverlay = document.getElementById('popup-overlay');
+        const popupClose = document.getElementById('popup-close');
+        const yesButton = document.getElementById('yes-btn'); // New reference to the "Yes" button
+
+        // Show popup when clicking "Save"
+        saveButton.addEventListener('click', () => {
+            popupOverlay.style.display = 'flex'; // Show overlay
+            document.getElementById('popup1').style.display = 'block'; // Show popup
+        });
+
+        // Close popup when clicking "x" in popup header
+        popupClose.addEventListener('click', () => {
+            popupOverlay.style.display = 'none'; // Hide overlay
+        });
+
+        // Close popup when clicking outside of it
+        popupOverlay.addEventListener('click', (event) => {
+            if (event.target === popupOverlay) {
+                popupOverlay.style.display = 'none'; // Hide overlay
+            }
+        });
+
+        // Redirect to another page when clicking "Yes" button
+        yesButton.addEventListener('click', () => {
+            window.location.href = '/c3/'; // Replace with your target URL
+        });
+
+    </script>
+
+    <script>
+        // Track if any part other than "Clevis Eye" is selected
+        let otherOptionSelected = false;
+
+        // Listen for changes in the part type dropdown
+        document.getElementById('part-type-select').addEventListener('change', function(event) {
+            const selectedOption = event.target.value;
+
+            // Mark that other options are selected (this will allow Clevis Eye to open the folder)
+            if (selectedOption !== "") {
+                otherOptionSelected = true;
+            } else {
+                otherOptionSelected = false; // Reset if no part is selected
+            }
+        });
+
+        // Listen for changes in the hardware options dropdown
+        document.getElementById('hardware-options-dropdown').addEventListener('change', function(event) {
+            const selectedHardwareOption = event.target.value;
+
+            // Check if "Clevis Eye" is selected
+            if (selectedHardwareOption === 'Clevis Eye') {
+                if (otherOptionSelected) {
+                    // Trigger the file input click to open the folder directly
+                    event.preventDefault();  // Prevent default action to ensure we open the file picker
+                    document.getElementById('fileInput').click();
+                } else {
+                    // If "Clevis Eye" is selected before any other option, prompt the user
+                    alert("Please select another option first.");
+                }
+            }
+        });
+
+        // Handle file input change event (when a file or folder is selected)
+        document.getElementById('fileInput').addEventListener('change', function(event) {
+            // Get the files selected from the folder
+            const files = event.target.files;
+
+            if (files.length > 0) {
+                const imageContainer = document.createElement('div');
+                
+                // Loop through the files and display them if they are images
+                for (let file of files) {
+                    if (file.type.startsWith('image/')) {
+                        // If an image file is selected, you can display it or do something else
+                        const imgElement = document.createElement('img');
+                        imgElement.src = URL.createObjectURL(file);  // Generate a URL for the image file
+                        imgElement.style.width = '100px';  // Adjust image size
+                        imgElement.style.margin = '5px';  // Add some margin
+                        imageContainer.appendChild(imgElement);
+                    } else {
+                        // If a non-image file is selected, handle it (optional)
+                        console.log('Non-image file selected:', file.name);
+                    }
+                }
+
+                // Append images to the page
+                document.body.appendChild(imageContainer);
+            } else {
+                alert('No files selected!');
+            }
+        });
+
+    </script>
+    
+    <script>
+        // Helper function to handle file selection and image display
+        function handleFileSelection(event) {
+            const files = event.target.files;
+            if (files.length > 0) {
+                const imageContainer = document.createElement('div');
+                for (let file of files) {
+                    const imgElement = document.createElement('img');
+                    imgElement.src = URL.createObjectURL(file);  
+                    imgElement.style.width = '100px';  
+                    imageContainer.appendChild(imgElement);
+                }
+                document.body.appendChild(imageContainer);  
+            } else {
+                alert('No files selected!');
+            }
+        }
+    
+        // Assign click listeners to each menu item
+        document.getElementById('via-cutsheet').addEventListener('click', function(event) {
+            event.preventDefault();
+            document.getElementById('fileInput').click();
+        });
+    
+        document.getElementById('via-excel-dimensions').addEventListener('click', function(event) {
+            event.preventDefault();
+            document.getElementById('fileInput').click();
+        });
+    
+        document.getElementById('via-utility-client-standard').addEventListener('click', function(event) {
+            event.preventDefault();
+            document.getElementById('fileInput').click();
+        });
+    
+        document.getElementById('via-excel-dimensions-assembly').addEventListener('click', function(event) {
+            event.preventDefault();
+            document.getElementById('fileInput').click();
+        });
+    
+        // Handle file input change event
+        document.getElementById('fileInput').addEventListener('change', handleFileSelection);
+    </script>
+
+
+    <script>
+        // Show the "Line & Tower Hardware" dropdown when selected in the main dropdown
+        document.getElementById('part-type-select').addEventListener('change', function (event) {
+            var hardwareOptionsContainer = document.querySelector('.hardware-options-container');
+            if (event.target.value === 'line-tower') {
+                hardwareOptionsContainer.style.display = 'block'; // Show dropdown when 'Line & Tower Hardware' is selected
+            } else {
+                hardwareOptionsContainer.style.display = 'none'; // Hide dropdown for other options
+            }
+        });
+    
+        // Add selected hardware options to the container with image and checkbox, preventing duplicates
+        document.querySelector('.hardware-options').addEventListener('click', function(event) {
+            if (event.target.classList.contains('hardware-item')) {
+                var selectedItemText = event.target.textContent;
+                var selectedItemImage = event.target.getAttribute('data-image');
+    
+                // Check if the item is already in the selected options container
+                var existingOption = Array.from(document.querySelectorAll('.selected-option span')).find(function (span) {
+                    return span.textContent === selectedItemText;
+                });
+    
+                // If the option isn't already selected, add it to the container
+                if (!existingOption) {
+                    var selectedItemDiv = document.createElement('div');
+                    selectedItemDiv.classList.add('selected-option');
+    
+                    var checkbox = document.createElement('input');
+                    checkbox.type = 'checkbox';
+                    checkbox.name = 'selectedParts';
+    
+                    var textNode = document.createElement('span');
+                    textNode.textContent = selectedItemText;
+    
+                    var imageNode = document.createElement('img');
+                    imageNode.src = selectedItemImage;
+                    imageNode.alt = selectedItemText;
+                    imageNode.classList.add('selected-image');
+    
+                    selectedItemDiv.appendChild(checkbox);
+                    selectedItemDiv.appendChild(textNode);
+                    selectedItemDiv.appendChild(imageNode);
+    
+                    // Append the selected option to the container
+                    document.getElementById('selected-items').appendChild(selectedItemDiv);
+                } else {
+                    alert('This item is already selected.');
+                }
+            }
+        });
+    
+        // Handle the save button functionality to show selected options in the container
+        document.getElementById('save-btn').addEventListener('click', function () {
+            var selectedOptions = document.querySelectorAll('.selected-option');
+            selectedOptions.forEach(function (option) {
+                console.log(option.querySelector('span').textContent); // Or perform other actions with the selected options
+            });
+        });
+    
+        // Close dropdown when clicking anywhere outside
+        document.addEventListener('click', function (event) {
+            var hardwareOptionsContainer = document.querySelector('.hardware-options-container');
+            if (!event.target.closest('.hardware-options-container') && !event.target.closest('#part-type-select')) {
+                hardwareOptionsContainer.style.display = 'none'; // Close the dropdown
+            }
+        });
+    
+        // Prevent dropdowns from closing when clicking inside them
+        document.querySelector('.hardware-options-container').addEventListener('click', function (event) {
+            event.stopPropagation(); // Prevent click from propagating to the document
+        });
+    </script>
+    
+
+    
+
+    
+</body>
+</html>

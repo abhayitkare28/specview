@@ -1,0 +1,2114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Assembly Form</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128/examples/js/loaders/GLTFLoader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/TransformControls.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/exporters/GLTFExporter.js"></script>
+    {% load static %}
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+
+    <style>
+
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f8f8f8;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        header, footer {
+            background-color: #5e99f5;
+            color: white;
+            padding: 10px 20px;
+            position: fixed;
+            width: 100%;
+            z-index: 1000;
+        }
+
+        header {
+            top: 0;
+        }
+
+        footer {
+            bottom: 0;
+            text-align: center;
+            padding: 15px;
+        }
+
+        .navbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 20px; /* Adjust to control overall padding */
+        }
+        
+        .header-title {
+            color: #ffcc00;
+            font-size: 22px;
+            margin: 0 5px 0 10px; /* Controls space around title */
+            white-space: nowrap;
+        }
+        
+        .menu {
+            display: flex;
+            gap: 5px; /* Control the spacing between menu items */
+        }
+        
+        .logo img {
+            height: 40px;
+            width: auto;
+            margin-left: -5px;
+        }
+        
+        
+        
+        .menu > div {
+            position: relative; /* Make dropdown container relative */
+            display: inline-block; /* Keep links in a row */
+            margin-left:20px;
+           
+        }
+        
+        .menu > div > a {
+            margin: 0 10px;
+            color: white;
+            text-decoration: none;
+            padding: 5px 5px;
+            transition: background-color 0.3s ease;
+            position: relative;
+        }
+        
+        .menu > div > a:hover {
+            background-color: #0056b3;
+            border-radius: 5px;
+        }
+        
+        /* Header dropdown styling */
+        .header-dropdown {
+            display: none;
+            position: absolute;
+            background-color: white;
+            top: 130%; /* Align directly below the link */
+            left: 0;
+            min-width: 160px;
+            box-shadow: 0px 8px 16px rgba(0,0,0,0.2);
+            z-index: 1;
+            left: -32px; /* Shift dropdown left by 10px */
+        
+        }
+        
+        
+        .header-dropdown a {
+            padding: 7px 12px;
+            color: black;
+            text-decoration: none;
+            display: block;
+            text-align: center;
+        }
+        
+        .header-dropdown a:hover {
+            background-color: #ffcc00;
+        }
+        
+        /* Show dropdown on hover */
+        .menu > div:hover .header-dropdown {
+            display: block; /* Show dropdown when hovering over the container */
+        }
+        
+        /* Nested dropdown styling */
+        .nested-dropdown {
+            display: none;
+            position: absolute;
+            background-color: white;
+            top: 10px; /* Align to the top of the dropdown */
+            left: 80%; /* Position to the right of the parent */
+            min-width: 180px;
+            box-shadow: 0px 8px 16px rgba(0, 0, 0, 0.2);
+            z-index: 2;
+        }
+        
+        .dropdown-item:hover .split-screen-dropdown {
+            display: block;
+        }
+        
+        /* Show the specific dropdown when hovering on Hardware */
+        .dropdown-item:hover .hardware-dropdown {
+            display: block;
+        }
+        
+        /* Show the specific dropdown when hovering on Assembly */
+        .dropdown-item:hover .assembly-dropdown {
+            display: block;
+        }
+        
+        
+        .search input {
+            padding: 3px;
+            border: none;
+            border-radius: 5px;
+            margin-right: 30px;
+            margin-left:25px;
+            width:50%;
+        }
+
+        footer p {
+            margin: 0;
+            font-size: 14px;
+        }
+
+        .sidebar {
+            width: 180px;
+            background-color: #e6f0ff;
+            padding: 15px;
+            position: fixed;
+            top: 60px;
+            bottom: 1px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            box-shadow: 2px 0 5px rgba(0, 0, 0, 0.1);
+            z-index: 1000;
+        }
+
+        .dropdown-btn {
+            background-color: #0056b3;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            cursor: pointer;
+            width: 100%;
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 16px;
+            position: relative;
+        }
+
+        .dropdown-content {
+            display: none;
+            flex-direction: column;
+            width: 80%;
+            background-color: white;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+            position: absolute;
+            z-index: 100;
+            text-align: center;
+            top: 50px;
+        }
+
+        .dropdown-content a {
+            padding: 2px 6px;
+            text-decoration: none;
+            color: black;
+            display: block;
+            text-align: center;
+        }
+
+        .dropdown-content a:hover {
+            background-color: #ffcc00;
+        }
+
+        .home-btn {
+            background-color: #ffcc00;
+            color: black;
+            padding: 10px 20px;
+            border: none;
+            cursor: pointer;
+            width: 100%;
+            text-align: center;
+            font-size: 16px;
+            display: flex;
+        }
+
+        .home-btn i {
+            margin-right: 10px;
+            margin-left: 25px;
+        }
+
+        .sidebar a {
+            margin-top: 8px;
+            color: #0056b3;
+            text-decoration: none;
+            font-size: 16px;
+            padding: 10px 0;
+            width: 100%;
+            text-align: center;
+            background-color: #e3e3e3;
+            border-radius: 5px;
+        }
+
+        .sidebar a:hover {
+            background-color: #ffcc00;
+        }
+
+       
+        .container-wrapper {
+    display: flex;
+    justify-content: center;
+    margin: 80px 0;
+    padding-left: 150px; /* Leave space for sidebar */
+}
+
+.content-container {
+    background-color: white;
+    width: calc(100% - 200px); /* Reduce width to accommodate sidebar */
+    max-width: 1200px; /* Limit max width for large screens */
+    padding: 20px;
+    border-radius: 5px;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+}
+
+.container-header {
+    background-color: #ffcc00;
+    color: black;
+    font-weight: bold;
+    padding: 10px;
+    border-radius: 5px 5px 0 0;
+    text-align: center;
+    margin: -20px -20px 20px -20px;
+}
+
+.form-container {
+    display: flex;
+    flex-direction: column; /* Stacks items vertically */
+    margin-bottom: 30px;
+    padding: 10px;
+    width: 100%; /* Full width */
+    box-sizing: border-box;
+}
+
+#assembly-form {
+    width: 100%; /* Full width */
+    margin-bottom: 20px; /* Add space between form and canvas */
+}
+
+#assembly-form label {
+    font-weight: bold;
+    margin-bottom: 5px;
+    display: block;
+    color: #333;
+}
+
+#assembly-form input[type="text"],
+#assembly-form input[type="number"],
+#assembly-form select {
+    width: 100%; /* Full width for inputs */
+    padding: 8px;
+    margin-bottom: 15px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    box-sizing: border-box;
+}
+
+#part-items-container {
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    max-height: 200px;
+    overflow-y: auto;
+    padding: 10px;
+    background-color: white;
+    width: 100%; /* Full width */
+}
+
+#category-container select {
+        width: 100%;
+        padding: 8px;
+        margin: 10px 0;
+        border: 1px solid #ccc;
+        border-radius: 4px;
+    }
+
+    /* Checkbox container */
+    .checkbox-container {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 10px;
+        max-height: 300px;
+        overflow-y: auto;
+        padding: 10px;
+        border: 1px solid #eee;
+        border-radius: 4px;
+    }
+
+    .checkbox-item {
+        display: flex;
+        align-items: center;
+        background: #f5f5f5;
+        padding: 8px 12px;
+        border-radius: 4px;
+        width: calc(50% - 20px);
+    }
+
+    .checkbox-item input[type="checkbox"] {
+        margin-right: 8px;
+    }
+
+    /* Model preview styling */
+    .model-preview {
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        padding: 10px;
+        margin: 10px 0;
+        background: white;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        width: 220px;
+    }
+
+    .model-preview h4 {
+        margin: 0 0 10px 0;
+        font-size: 14px;
+        color: #333;
+    }
+
+    .preview-canvas {
+        width: 200px;
+        height: 200px;
+        display: block;
+    }
+
+    #image-display {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 15px;
+        margin-top: 15px;
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 768px) {
+        .checkbox-item {
+            width: 100%;
+        }
+        
+        .model-preview {
+            width: 100%;
+        }
+    }
+    
+.button-container {
+    display: flex;
+    flex-wrap: wrap; /* Allows buttons to wrap */
+    gap: 10px;
+    margin-top: 20px;
+}
+
+#assembly-form button[type="button"] {
+    background-color: #4CAF50;
+    color: white;
+    padding: 10px 20px;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    text-align: center;
+    font-weight: bold;
+    flex: 1; /* Make buttons flex items */
+    min-width: 120px; /* Minimum width for buttons */
+}
+
+#assembly-form button[type="button"]:hover {
+    background-color: #45a049;
+}
+
+.view-btn {
+    background-color: #afafafff !important;
+}
+
+#canvas-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    width: 100%;
+    min-height: 500px; /* Set a minimum height */
+    border: 1px solid #ddd;
+    margin-top: 20px;
+    background-color: #f9f9f9;
+    position: relative;
+}
+
+/* Ensure the canvas itself is always visible */
+#canvas-container canvas {
+    width: 100% !important;
+    height: 100% !important;
+    display: block;
+}
+
+#selected-parts-panel {
+    margin-top: 15px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    padding: 15px;
+    background: white;
+}
+
+#selected-parts-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 10px;
+    max-height: 180px;
+    overflow-y: auto;
+    padding: 5px;
+}
+
+/* Add to your CSS file */
+/* Add to your CSS file */
+.model-container {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.preview-canvas {
+    width: 150px;
+    height: 120px;
+    background: #f0f0f0;
+    border: 1px solid #ddd;
+}
+
+.model-container {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    width: 150px;
+}
+
+.preview-canvas {
+    width: 100%;
+    height: 120px;
+    background: #f0f0f0;
+    border: 1px solid #ddd;
+}
+
+.dimensions-container {
+    margin-top: 5px;
+    padding: 8px;
+    background: #f5f5f5;
+    border-radius: 4px;
+}
+
+.dimensions-list {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 3px;
+    margin-bottom: 5px;
+}
+
+.dimension-row {
+    display: flex;
+    justify-content: space-between;
+}
+
+.dimension-label {
+    font-weight: bold;
+    margin-right: 5px;
+    font-size: 0.75em;
+}
+
+.dimension-value {
+    color: #333;
+    font-size: 0.75em;
+}
+
+.refresh-dimensions-btn {
+    margin-top: 5px;
+    padding: 3px 6px;
+    background: #4CAF50;
+    color: white;
+    border: none;
+    border-radius: 3px;
+    cursor: pointer;
+    font-size: 0.7em;
+    width: 100%;
+}
+
+.dimensions-loading, 
+.dimension-error, 
+.no-dimensions {
+    font-size: 0.75em;
+    text-align: center;
+    padding: 5px;
+}
+
+.dimensions-loading {
+    color: #666;
+    font-style: italic;
+}
+
+.dimension-error {
+    color: #d32f2f;
+}
+
+.no-dimensions {
+    color: #666;
+}
+
+.dropdownm {
+    position: relative;
+    display: block; /* Ensure the button takes full width if needed */
+    margin-bottom: 10px; /* Add space below the button */
+}
+
+.dropbtnm {
+    background-color: #0056b3;
+    color: white;
+    padding: 10px;
+    font-size: 16px;
+    border: none;
+    cursor: pointer;
+    border-radius: 4px;
+    width: 10%; /* Full width of the container */
+    margin-right:200px;
+}
+
+.dropdown-contentm {
+    display: none;
+    position: absolute;
+    min-width: 160px;
+    box-shadow: 0px 8px 16px 0px rgba(0,0,0,0.2);
+    z-index: 1;
+    border-radius: 4px;
+}
+
+.dropdown-contentm a {
+    color: black;
+    padding: 12px 16px;
+    text-decoration: none;
+    display: block;
+}
+
+.dropdown-contentm a:hover {
+    background-color: #ddd;
+}
+
+.dropdownm:hover .dropdown-contentm {
+    display: block;
+}
+
+.resize-fields {
+    padding: 10px;
+}
+
+@media (max-width: 768px) {
+    .container-wrapper {
+        flex-direction: column;
+        padding-left: 0;
+        margin: 20px 0;
+    }
+
+    .content-container {
+        width: 100%;
+    }
+
+    .form-container {
+        flex-direction: column;
+    }
+
+    #canvas-container {
+        margin-top: 20px;
+    }
+}
+        
+
+/* Responsive Design for Smaller Screens */
+@media (max-width: 768px) {
+    .content-container {
+        width: 90%;
+    }
+
+    #assembly-form input[type="text"],
+    #assembly-form input[type="number"],
+    #assembly-form select {
+        width: calc(100% - 10px);
+    }
+}
+
+.popup-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.5);
+    display: none; /* Hidden by default */
+    justify-content: center;
+    align-items: center;
+    z-index: 2000;
+}
+
+.popup {
+    background-color: white;
+    padding: 20px;
+    border-radius: 0 0 10px 10px; /* Rounded only at the bottom */
+    text-align: center;
+    width: 500px;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+    display: none; /* Hidden by default */
+    position: relative;
+}
+
+.popup .popup-header {
+    background-color: #ffec00;
+    color: black;
+    font-size: 12px;
+    padding: 10px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+    margin-bottom: 20px;
+    box-sizing: border-box;
+}
+
+.popup-close {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    cursor: pointer;
+    font-size: 24px;
+    color: black;
+}
+
+.popup h3 {
+    font-size: 16px;
+    color: black;
+}
+
+.popup .popup-btn {
+    padding: 10px 20px;
+    margin: 10px;
+    border: none;
+    cursor: pointer;
+    font-size: 16px;
+    border-radius: 10px;
+    color: white;
+    transition: background-color 0.3s ease;
+}
+
+.popup-btn.blue {
+    background-color: #007bff;
+}
+
+.popup-btn.red {
+    background-color: red;
+}
+
+.popup-btn:hover {
+    opacity: 0.9;
+}
+
+/* Style for the dropdown link */
+        .dropdownl {
+            position: relative;
+            display: inline-block;
+            margin-left:30px;
+            padding:-5px;
+           
+        }
+    
+        .dropdown-link {
+            display: block;
+            padding: 10px 15px;
+            color: #333;
+            text-decoration: none;
+            background-color: #f8f9fa;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 10px;
+            transition: background-color 0.3s ease;
+        }
+        
+        .dropdown-link:hover {
+            background-color: #e2e6ea;
+        }
+        
+        /* Hidden by default (not displayed) */
+        .dropdown-contentl {
+            display: none;
+            position: absolute;
+            background-color: #ffffff;
+            min-width: 160px;
+            box-shadow: 0px 8px 16px 0px rgba(0,0,0,0.2);
+            z-index: 1;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        
+        /* Style for dropdown items */
+        .dropdown-contentl a {
+           
+            padding: 8px 5px;
+            text-decoration: none;
+            display: block;
+            font-size: 12px;
+            text-align:center;
+        }
+        
+        .dropdown-contentl a:hover {
+            background-color: #f1f1f1;
+        }
+        
+        /* Show the dropdown content on hover */
+        .dropdownl:hover .dropdown-contentl {
+            display: block;
+        }
+        
+        /* Adjust dropdown link for better alignment */
+        .dropdown-link {
+            display: flex;
+            align-items: center;
+            padding:-5px;
+            margin-bottom:15px;
+        }
+        
+        .dropdown-link i {
+            margin-right: 8px;
+            font-size:10px;
+        }
+
+       
+
+            /* Resize fields styling */
+            .resize-fields {
+                padding: 10px;
+                background-color: #f9f9f9;
+                border-top: 1px solid #ddd;
+                margin-top: 10px;
+                border-radius: 5px;
+                display: none;
+            }
+
+            /* Label styling for resize inputs */
+            .resize-fields label {
+                font-weight: bold;
+                margin-bottom: 5px;
+                display: block;
+            }
+
+            /* Input fields for resizing */
+            .resize-fields input[type="number"] {
+                width: 100%;
+                padding: 8px;
+                margin: 5px 0;
+                border: 1px solid #ccc;
+                border-radius: 4px;
+                box-sizing: border-box;
+            }
+
+            /* Button for applying resize */
+            .resize-fields button {
+                background-color: #28a745;
+                color: white;
+                padding: 10px 20px;
+                border: none;
+                border-radius: 4px;
+                cursor: pointer;
+                width: 100%;
+                margin-top: 10px;
+                font-size: 16px;
+            }
+
+            .resize-fields button:hover {
+                background-color: #218838;
+            }
+
+            /* Dimensions output */
+            #dimensions-output {
+                font-size: 14px;
+                color: #666;
+                margin-top: 10px;
+            }
+
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="navbar">
+            <div class="logo">
+                <a href="#"><img src="{% static 'app2/images/logo1.png' %}" alt="Logo"></a>
+            </div>
+            <h5 class="header-title">Material Matrix Viewer</h5> <!-- Title added here -->
+
+            <div class="menu">
+                <div>
+                    <a href="#">File</a>
+                    <div class="header-dropdown">
+                        <a href="{% url 'blank_page' %}">New</a>
+                        <a href="#">Save</a>
+                        <a href="#">Save As</a>
+                        <a href="#">Create New Template</a>
+                        <a href="#">Create New Cover Sheet</a>
+                    </div>
+                </div>
+
+                <div>
+                    <a href="#">Edit</a>
+                    <div class="header-dropdown">
+                        <a href="#">Material Dimension</a>
+                        <a href="#">Dimension Override</a>
+                        <a href="{% url 'general_catalog_list' %}">General Catalog</a>  
+                        <a href="{% url 'cutsheet_list1' %}">Cutsheet Catalog</a>
+                        <a href="#">Rendering</a>
+                        <a href="#">Zoom In</a>
+                        <a href="#">Zoom Out</a>
+                    </div>
+                </div>
+
+                <div>
+                    <a href="#">View</a>
+                    <div class="header-dropdown">
+                        <div class="dropdown-item">
+                            <a href="#">Split Screen</a>
+                            <div class="nested-dropdown split-screen-dropdown">
+                                <a href="{% url 'v1' %}">3D With Assembly & Structure List</a>
+                                <a href="{% url 'v3' %}">Assembly & Structure List With Assembly Breakdown</a>
+                                <a href="{% url 'v4' %}">Assembly & Structure List with Total BOM</a>
+                                <a href="{% url 'v5' %}">Assembly Breakdown With Total BOM</a>
+                                <a href="{% url 'v6' %}">Assembly Breakdown With Numerals</a>
+                                <a href="{% url 'v7' %}">Total BOM With Numerals</a>
+                                <a href="{% url 'v8' %}">Assembly & Structure List With Numerals</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+
+                
+                <div>
+                    <a href="#">Import</a>
+                    <div class="header-dropdown">
+                        <div class="dropdown-item">
+                            <a href="#">Hardware</a>
+                            <div class="nested-dropdown hardware-dropdown">
+                                <a href="{% url 'hardware_list' %}">Via Cutsheet</a>
+                                <a href="{% url 'upload_hardware' %}">Via File Upload</a>       
+                            </div>
+                        </div>
+                        <div class="dropdown-item">
+                            <a href="#">Assembly</a>
+                            <div class="nested-dropdown assembly-dropdown">
+                                <a href="{% url 'assembly_list' %}" >Via Utility/Client Standard</a>
+                                <a href="{% url 'upload_assembly' %}" >Via File Upload</a>    
+                            </div>
+                        </div>
+                        <a href="{% url 'coversheet_list' %}">Coversheet</a>
+                    </div>
+                </div>
+                <input type="file" id="fileInput" accept="image/*" style="display: none;" />
+
+                <div>
+                    <a href="#">Tabs</a>
+                    <div class="header-dropdown">
+                        <a href="{% url 'get_material' %}">Assembly & Structure List</a>
+                        <a href="{% url 'tab2' %}">Assembly Breakdown</a>
+                        <a href="{% url 'tab3' %}">Total BOM</a>
+                        <a href="{% url 'tab4' %}">Numerals</a>
+                        <a href="{% url 'tab5' %}">Removals</a>
+                        <a href="{% url 'tab6' %}">Catalog</a>
+                        <a href="{% url 'upload_cutsheet' %}">Cutsheet Database</a>
+                    </div>
+                </div>
+
+                <div>
+                    <a href="#">Create</a>
+                    <div class="header-dropdown">
+                        <a href="{% url 'c1' %}">Assembly</a>
+                        <div class="dropdown-item">
+                            <a href="#">Hardware</a>
+                            <div class="nested-dropdown assembly-dropdown">
+                                <a href="{% url 'c2' %}" >From Existing</a>
+                                <a href="#" >New</a>     
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <a href="#">Analyze</a>
+                    <div class="header-dropdown">
+                        <a href="{% url 'a1' %}">Fit Check</a>
+                        <a href="{% url 'a2' %}">Part Swap Check</a>
+                        <a href="{% url 'a3' %}">Basic Strength Check</a>
+                        <a href="{% url 'a5' %}">In-Depth Strength Check</a>
+                    </div>
+                </div>
+
+                <div>
+                    <a href="#">Settings</a>
+                    <div class="header-dropdown">
+                        
+                    </div>
+                </div>
+            </div>
+            <div class="search">
+                <input type="text" placeholder="Search">
+            </div>
+        </div>
+    </header>
+
+    
+     <!-- Sidebar Section -->
+     <div class="sidebar">
+        <button class="dropdown-btn">+ New</button>
+        <div class="dropdown-content">
+            <a href="{% url 'blank_page' %}">Blank Document</a>
+            <a href="#">Create from Template</a>
+        </div>
+        
+        <a href="{% url 'companies' %}?company_name={{ company_name }}"><i class="fas fa-building"></i> Client Management</a>
+    
+    {% if company_names %}
+    <div class="dropdownl">
+        <a href="#" class="dropdown-link">
+            <i class="fa fa-circle"></i> {{ company_name }}
+        </a>
+        <div class="dropdown-contentl">
+            {% for name in company_names %}
+                <a href="{% url 'companies' %}?company_name={{ name.0 }}">{{ name.1 }}</a>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+        <button class="home-btn" onclick="window.location.href='{% url 'home' %}';">
+            <i class="fas fa-home"></i> Home
+        </button>
+
+        <!-- Sidebar Links -->
+        <a href="#"><i class="fas fa-info-circle"></i> About</a>
+        <a href="#"><i class="fas fa-envelope"></i> Contact Us</a>
+        <a href="#"><i class="fas fa-question-circle"></i> Help</a>
+
+    </div>
+
+
+    <div class="container-wrapper">
+    <div class="content-container">
+        <!-- Container Header -->
+        <div class="container-header">Assembly Creation</div>
+
+        <div class="form-container">
+            <!-- Form for Assembly Creation -->
+            <form id="assembly-form" method="POST" action="/c1/">
+                {% csrf_token %}
+                
+                <label for="company_name">Company:</label>
+                <select id="company_name" name="company_name" disabled>
+                    <option value="{{ company_name }}">{{ company_name }}</option>
+                </select><br><br>
+
+                <input type="hidden" id="glb-data" name="glb_data">
+                <input type="hidden" id="scene-data" name="scene_data">
+
+                <!-- Enter Assembly Name -->
+                <label for="assembly-name">Enter Assembly Name:</label>
+                <input type="text" id="assembly-name" name="assembly_name" placeholder="Assembly Name" required>
+                <br>
+
+                <!-- Total Quantity of Parts -->
+                <label for="total-quantity">Total Quantity of Items in Assembly:</label>
+                <input type="number" id="total-quantity" name="total_quantity" min="1" required>
+                <br>
+
+                <!-- Filter through to Select Type of Part Number -->
+                <label for="part-type">Filter through to Select Type of Part Number:</label>
+                <select id="part-type" name="part_type" required>
+                    <option value="">-- Select Part Type --</option>
+                    <option value="line-tower">Line & Tower Hardware</option>
+                    <option value="suspension">Suspension Clamps</option>
+                    <option value="deadends">Deadends</option>
+                    <option value="splices">Splices & Sleeves</option>
+                    <option value="terminals">Terminals & Taps</option>
+                    <option value="conductor">Conductor Protection</option>
+                </select>
+                <br>
+
+                <!-- Dynamic Dropdown for Selected Part Type -->
+                <div id="part-items-container"></div>
+                <div id="selected-parts-panel">
+                    <h4>Selected Parts</h4>
+                    <div id="selected-parts-list"></div>
+                </div>
+                <br>
+
+                <div class="button-container">
+                    <button type="button" id="save-btn" onclick="exportGLB(true)">Save Assembly</button>
+                    <button class="view-btn" type="button" onclick="window.location.href='/get_assembly/'">View Assembly</button>
+                    <button type="button" onclick="exportGLB(false)">Export as GLB</button>
+                </div>
+            </form>
+                <div class="dropdownm">
+                    <button class="dropbtnm">Tools</button>
+                    <div class="dropdown-contentm">
+                        <a href="#" onclick="undo()">Undo</a>
+                        <a href="#" onclick="redo()">Redo</a>
+                        <a href="#" onclick="toggleResize()">Resize</a>
+                        <a href="#" onclick="deleteSelected()">Delete</a>
+
+                        <div class="resize-fields" id="resize-fields" style="display: none;">
+                            <label>Resize Selected Part (mm):</label><br>
+                            <input type="number" id="scale-x" placeholder="Width (e.g., 1.5)">
+                            <input type="number" id="scale-y" placeholder="Height">
+                            <input type="number" id="scale-z" placeholder="Depth">
+                            <button type="button" onclick="resizeSelected()">Apply Resize</button>
+                            <span id="dimensions-output">Width: - | Height: - | Depth: -</span>
+                        </div>
+                    </div>
+                </div>
+            <!-- Canvas Container -->
+            <div id="canvas-container"> 
+                
+            </div>
+        </div>
+    </div>
+</div>
+    
+    <!-- Popup Overlay -->
+<div class="popup-overlay" id="popup-overlay">
+    <div class="popup" id="popup1">
+        <div class="popup-header">
+            <span class="popup-close" id="popup-close">&times;</span>
+            <h3>Is current piece the last of the assembly in any direction?</h3>
+        </div>
+        <button class="popup-btn blue" id="yes-btn">Yes</button>
+        <button class="popup-btn red" id="no-btn">No</button>
+    </div>
+</div>
+
+
+<script>
+    let scene, camera, renderer, controls, transformControls;
+    let draggableObjects = [], selectedObject = null;
+    let raycaster = new THREE.Raycaster(), mouse = new THREE.Vector2();
+    let history = [], historyIndex = -1;
+    let loadedModels = {}; // Track loaded models by name
+
+    const gridSize = 1; // Snap distance
+
+    function init() {
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color(0xffffff);
+
+        camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(0, 5, 10);
+
+        // Check if canvas already exists
+        const canvasContainer = document.getElementById('canvas-container');
+        const existingCanvas = canvasContainer.querySelector('canvas');
+        if (existingCanvas) {
+            existingCanvas.remove();  // Remove old canvas before creating a new one
+        }
+
+        renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        canvasContainer.appendChild(renderer.domElement);
+
+        controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+
+        transformControls = new THREE.TransformControls(camera, renderer.domElement);
+        scene.add(transformControls);
+        transformControls.addEventListener('dragging-changed', event => controls.enabled = !event.value);
+
+        let light = new THREE.DirectionalLight(0xffffff, 1);
+        light.position.set(10, 10, 10);
+        scene.add(light);
+
+        let ground = new THREE.GridHelper(50, 50);
+        scene.add(ground);
+
+        animate();
+    }
+
+
+    function animate() {
+        requestAnimationFrame(animate);
+        controls.update();
+        renderer.render(scene, camera);
+    }
+     
+    function calculateDimensions(modelGroup, modelName) {
+    // Calculate bounding box dimensions
+    let box = new THREE.Box3().setFromObject(modelGroup);
+    let size = new THREE.Vector3();
+    box.getSize(size);
+
+    console.log("Calculated Dimensions:", 
+        `Width: ${size.x.toFixed(2)}, Height: ${size.y.toFixed(2)}, Depth: ${size.z.toFixed(2)}`);
+
+    // Display dimensions in the 3D view
+    document.getElementById("dimensions-output").innerText = 
+        `Width: ${size.x.toFixed(2)} | Height: ${size.y.toFixed(2)} | Depth: ${size.z.toFixed(2)}`;
+
+    // Save dimensions to database if this is a known hardware part
+    if (modelName && selectedParts[modelName]) {
+        saveDimensionsToDatabase(modelName, {
+            width: size.x,
+            height: size.y,
+            length: size.z // Using length for depth
+        });
+        
+        // Update the dimensions display in the selected parts panel
+        updateSelectedPartDimensionsDisplay(modelName, {
+            width: size.x,
+            height: size.y,
+            length: size.z
+        });
+    }
+}
+
+function updateSelectedPartDimensionsDisplay(modelName, dimensions) {
+    const previewDiv = document.querySelector(`.selected-part-preview[data-model-name="${modelName}"]`);
+    if (!previewDiv) return;
+
+    // Remove existing dimensions display if it exists
+    const existingDimensions = previewDiv.querySelector('.dimensions-container');
+    if (existingDimensions) {
+        existingDimensions.remove();
+    }
+
+    // Create new dimensions display
+    const dimensionsDiv = document.createElement('div');
+    dimensionsDiv.className = 'dimensions-container';
+    
+    // Add title
+    const title = document.createElement('h5');
+    title.textContent = 'Dimensions (mm):';
+    dimensionsDiv.appendChild(title);
+    
+    // Create a container for dimension rows
+    const dimensionsList = document.createElement('div');
+    dimensionsList.className = 'dimensions-list';
+    
+    // Add each dimension
+    for (const [dimName, value] of Object.entries(dimensions)) {
+        const row = document.createElement('div');
+        row.className = 'dimension-row';
+        
+        const label = document.createElement('span');
+        label.className = 'dimension-label';
+        const displayName = dimName.toUpperCase();
+        
+        label.textContent = `${displayName}:`;
+        
+        const val = document.createElement('span');
+        val.className = 'dimension-value';
+        val.textContent = value.toFixed(2);
+        
+        row.appendChild(label);
+        row.appendChild(val);
+        dimensionsList.appendChild(row);
+    }
+    
+    dimensionsDiv.appendChild(dimensionsList);
+    
+    // Add refresh button
+    const refreshBtn = document.createElement('button');
+    refreshBtn.textContent = 'Recalculate Dimensions';
+    refreshBtn.className = 'refresh-dimensions-btn';
+    refreshBtn.onclick = () => {
+        loadGLB(selectedParts[modelName].modelUrl, modelName, true);
+    };
+    dimensionsDiv.appendChild(refreshBtn);
+    
+    // Insert after the title
+    const titleElement = previewDiv.querySelector('h4');
+    if (titleElement) {
+        titleElement.insertAdjacentElement('afterend', dimensionsDiv);
+    } else {
+        previewDiv.prepend(dimensionsDiv);
+    }
+}
+    function loadGLB(url, modelName, isRecalculating = false) {
+    // If we're just recalculating and the model is already loaded, skip loading
+    if (isRecalculating && loadedModels[modelName]) {
+        calculateDimensions(loadedModels[modelName], modelName);
+        return;
+    }
+
+    let loader = new THREE.GLTFLoader();
+    loader.load(url, function (gltf) {
+        let model = gltf.scene;
+        let modelGroup = new THREE.Group();
+        modelGroup.add(model);
+        modelGroup.position.set(0, 0, 0);
+        
+        if (!isRecalculating) {
+            scene.add(modelGroup);
+            draggableObjects.push(modelGroup);
+            saveState();
+        }
+
+        // Store reference to the model
+        loadedModels[modelName] = modelGroup;
+        
+        // Calculate and display dimensions
+        calculateDimensions(modelGroup, modelName);
+        
+        // Update the selected parts panel display
+        const previewDiv = document.querySelector(`.selected-part-preview[data-model-name="${modelName}"]`);
+        if (previewDiv) {
+            displayModelDimensions(modelName, url, previewDiv);
+        }
+    });
+}
+
+
+async function saveDimensionsToDatabase(modelName, dimensions) {
+    try {
+        const response = await fetch('/save_dimensions/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: JSON.stringify({
+                name: modelName,
+                dimensions: dimensions
+            })
+        });
+
+        if (!response.ok) {
+            throw new Error('Failed to save dimensions');
+        }
+
+        return await response.json();
+    } catch (error) {
+        console.error('Error saving dimensions:', error);
+    }
+}
+
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+    
+
+    function snapToGrid(value) {
+        return Math.round(value / gridSize) * gridSize;
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+        init();
+        
+        document.querySelectorAll(".glb-item").forEach(item => {
+            item.addEventListener("dragstart", function (event) {
+                event.dataTransfer.setData("modelUrl", item.getAttribute("data-url"));
+            });
+        });
+        
+        document.addEventListener("dragover", event => event.preventDefault());
+        
+        document.addEventListener("drop", event => {
+            event.preventDefault();
+            let modelUrl = event.dataTransfer.getData("modelUrl");
+            let modelName = event.dataTransfer.getData("modelName");
+            if (modelUrl) {
+                loadGLB(modelUrl, modelName);
+            }
+        });
+
+        window.addEventListener("pointerdown", event => {
+            let rect = renderer.domElement.getBoundingClientRect();
+            mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+            mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+            
+            raycaster.setFromCamera(mouse, camera);
+            let intersects = raycaster.intersectObjects(draggableObjects, true);
+            if (intersects.length > 0) {
+                let clickedObject = intersects[0].object;
+                while (clickedObject.parent && !draggableObjects.includes(clickedObject)) {
+                    clickedObject = clickedObject.parent;
+                }
+                if (draggableObjects.includes(clickedObject)) {
+                    selectedObject = clickedObject;
+                    transformControls.attach(selectedObject);
+                    updateSelectedDimensions();
+                }
+            }
+        });
+        
+
+        window.addEventListener("keydown", (event) => {
+            if (!selectedObject) return;
+        
+            if (event.key.toLowerCase() === 'r') {
+                transformControls.setMode("rotate");
+            }
+            if (event.key.toLowerCase() === 't') {
+                transformControls.setMode("translate"); // "t" for translate
+            }
+        
+            if (event.ctrlKey && event.key === "z") undo();
+            if (event.ctrlKey && event.key === "y") redo();
+        });
+        
+    });
+
+    function rotateSelected() {
+        if (!selectedObject) {
+            alert("No object selected to rotate.");
+            return;
+        }
+    
+        // Rotate 180 degrees around Y-axis (you can change to X or Z if needed)
+        selectedObject.rotation.x += Math.PI; // for X-axis
+    
+        saveState(); 
+    }
+    
+    
+    function restoreState(index) {
+        let state = history[index];
+        state.forEach(savedObj => {
+            let obj = draggableObjects.find(o => o.uuid === savedObj.uuid);
+            if (obj) {
+                obj.position.copy(savedObj.position);
+                obj.rotation.copy(savedObj.rotation);
+                obj.scale.copy(savedObj.scale);
+            }
+        });
+    }
+
+    
+    function undo() {
+        if (historyIndex > 0) {
+            historyIndex--;
+            restoreState(historyIndex);
+        }
+    }
+    
+    function redo() {
+        if (historyIndex < history.length - 1) {
+            historyIndex++;
+            restoreState(historyIndex);
+        }
+    }
+    
+
+    function updateSelectedDimensions() {
+        if (!selectedObject) {
+            document.getElementById("dimensions-output").innerText =
+                "Width: - | Height: - | Depth: -";
+            return;
+        }
+    
+        let box = new THREE.Box3().setFromObject(selectedObject);
+        let size = new THREE.Vector3();
+        box.getSize(size);
+    
+        document.getElementById("dimensions-output").innerText =
+            `Width: ${size.x.toFixed(2)} | Height: ${size.y.toFixed(2)} | Depth: ${size.z.toFixed(2)}`;
+    }
+    
+    function resizeSelected() {
+        if (!selectedObject) {
+            alert("No part selected.");
+            return;
+        }
+    
+        let scaleX = parseFloat(document.getElementById("scale-x").value) || 1;
+        let scaleY = parseFloat(document.getElementById("scale-y").value) || 1;
+        let scaleZ = parseFloat(document.getElementById("scale-z").value) || 1;
+    
+        selectedObject.scale.set(scaleX, scaleY, scaleZ);
+        saveState();
+    
+        // ✅ Update dimensions after resizing
+        updateSelectedDimensions();
+    }
+    
+    
+    function toggleResize() {
+        const resizeSection = document.getElementById("resize-fields");
+        resizeSection.style.display = (resizeSection.style.display === "none") ? "block" : "none";
+    }
+    
+    
+
+    function deleteSelected() {
+        if (selectedObject) {
+            scene.remove(selectedObject);
+            let index = draggableObjects.indexOf(selectedObject);
+            if (index !== -1) {
+                draggableObjects.splice(index, 1);
+            }
+            transformControls.detach();
+            selectedObject = null;
+            saveState();
+        } else {
+            alert("No object selected to delete.");
+        }
+    }
+
+
+</script>
+
+
+    <script>
+        // Toggle dropdown on button click
+        document.querySelector('.dropdown-btn').addEventListener('click', function(event) {
+            var dropdownContent = document.querySelector('.dropdown-content');
+            dropdownContent.style.display = dropdownContent.style.display === 'flex' ? 'none' : 'flex';
+            event.stopPropagation();  // Prevent event from bubbling to document click handler
+        });
+    
+        // Close dropdown when clicking outside of it
+        document.addEventListener('click', function(event) {
+            var dropdownContent = document.querySelector('.dropdown-content');
+            var dropdownBtn = document.querySelector('.dropdown-btn');
+            
+            if (!dropdownContent.contains(event.target) && !dropdownBtn.contains(event.target)) {
+                dropdownContent.style.display = 'none';
+            }
+        });
+    </script>
+
+    <script>
+        // Helper function to handle file selection and image display
+        function handleFileSelection(event) {
+            const files = event.target.files;
+            if (files.length > 0) {
+                const imageContainer = document.createElement('div');
+                for (let file of files) {
+                    const imgElement = document.createElement('img');
+                    imgElement.src = URL.createObjectURL(file);  
+                    imgElement.style.width = '100px';  
+                    imageContainer.appendChild(imgElement);
+                }
+                document.body.appendChild(imageContainer);  
+            } else {
+                alert('No files selected!');
+            }
+        }
+    
+        // Assign click listeners to each menu item
+        document.getElementById('via-cutsheet').addEventListener('click', function(event) {
+            event.preventDefault();
+            document.getElementById('fileInput').click();
+        });
+    
+        document.getElementById('via-excel-dimensions').addEventListener('click', function(event) {
+            event.preventDefault();
+            document.getElementById('fileInput').click();
+        });
+    
+        document.getElementById('via-utility-client-standard').addEventListener('click', function(event) {
+            event.preventDefault();
+            document.getElementById('fileInput').click();
+        });
+    
+        document.getElementById('via-excel-dimensions-assembly').addEventListener('click', function(event) {
+            event.preventDefault();
+            document.getElementById('fileInput').click();
+        });
+    
+        // Handle file input change event
+        document.getElementById('fileInput').addEventListener('change', handleFileSelection);
+    </script>
+
+    <script>
+        let selectedParts = {};
+        let previewScenes = {};
+
+        document.getElementById('part-type').addEventListener('change', function() {
+            const partType = this.value;
+            const partItemsContainer = document.getElementById('part-items-container');
+
+            partItemsContainer.innerHTML = ''; 
+            if (!partType) return;
+
+    
+            const optionsWithImages = {
+                'line-tower': [
+                    { name: 'Clevis Eye', image: '/media/hardware_images/img44.glb' },
+                    { name: 'Clevis-Clevis', image: '/media/hardware_images/img22.glb' },
+                    { name: 'Clevis Eye Extension Link', image: '/media/hardware_images/Nut.glb' },
+                    { name: 'Corona Free Clevis Clevis', image: '/media/hardware_images/Hex_Bolt.glb' },
+                    { name: 'Hot Line Clevis Clevis', image: '/media/hardware_images/angle_clamp.glb' },
+                    { name: 'Hot Line Extension Clevis Eye', image: '/media/hardware_images/Cable_Clamp_Assembly.glb' },
+                    { name: 'Hot Line Oval Eye PAD Eye', image: '/media/hardware_images/Yoke Plates Tee.glb' },
+                    { name: 'Hot Line Socket Clevis', image: '/media/hardware_images/yoke_plate_crescent_conf.glb' },
+                    { name: 'Hot Line Socket Eye', image: '/media/hardware_images/img22.glb' },
+                    { name: 'Hot Line Socket Y-Clevis', image: '/media/hardware_images/img44.glb' },
+                    { name: 'Hot Line Y-Clevis Clevis Eye', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Hot Line Y-Clevis Eye', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Hot Line Y-Y-Clevis', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Socket Eye', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Socket Clevis', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Socket-Socket', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Socket Y-Clevis', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Y-Clevis Clevis', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Y-Clevis Eye', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Anchor Shackle', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Ball Clevis', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Ball EyeS', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Ball Oval-Eye Anchor Shackle Combination', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Bundling Links Vertical', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Hot Line Links-Specified Length', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Hot Line Ball Clevis', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Hot Line Oval-Eye Ball', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Hooks', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Hot Line Socket Ball', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Hot Line Y-Clevis Ball', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Chain Link', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Ball Y-Clevis', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Turnbuckles', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Hold Down Shackles', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Transmission Corona Rings', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Yoke Plate (Jumper)', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Bundling Yoke (Wishbone Configuration)', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Hold Down Shackle', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Yoke Plate (Crescent Configuration)', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Yoke Plate', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Yoke Plate (Vee Configuration)', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Yoke Plate (Tee Configuration)', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Yoke Plate (Tension-Adjustment Configuration)', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Yoke Plate (Tension-Adjustment Clevis)', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Yoke Plate (Tee-Batwing Configuration)', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Hold Down Weight (Circular Configuration)', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Hold Down Weight (Rectangular Configuration)', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Hold Down Weight (Square Configuration)', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Hook Bolt', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Extension Strap', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Spring Bolt', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'RIV Clip', image: '/media/hardware_images/admin_image.jpg' }
+                ],
+                'suspension': [
+                    
+                    { name: 'Corona Free Clamp for Use With Armor Rods', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Corona Free Clamp for Use Without Armor Rods', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Corona Free High Temperature Clamp', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Double Groove Corona Free Clamp', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Angle Clamp', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Clamp', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Double Groove Clamp', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Trunnion Clamp', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Trunnion Clamp, Hi-Temperature', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Double Groove Trunnion Clamp', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Angle Clamp', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Jumper Loop Suspension Clamps', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Clamp', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Ground Wire Support Bracket', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Clamp', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Suspension Angle Clamp', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Trunnion Suspension Clamp', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Helical Cushion Suspension Assembly', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Helical Cushion Suspension Assembly (EHV)', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Helical Cushion Suspension Assembly OHSW Doubles', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Helical Cushion Suspension Assembly OHSW Doubles (EHV)', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Helical Cushion Suspension Assembly Trunnion', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Helical Cushion Suspension Assembly Trunnion (EHV)', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Helical Cushion Suspension Assembly OHSW', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Helical Cushion Suspension Assembly OHSW Doubles', image: '/media/hardware_images/admin_image.jpg' }
+                ],
+                'deadends': [
+                    { name: 'Quadrant Strain Clamp', image: '/media/hardware_images/Metal_Cable_Clampd1.glb' },
+                    { name: 'Double Groove Strain Clamp', image: '/media/hardware_images/Pole_Piercing_Toold2.glb' },
+                    { name: 'Uni-Grip: Eye Type, Single Tongue-ACSR', image: '/media/hardware_images/Shackled3.glb' },
+                    { name: 'Uni-Grip: Eye Type, Double Tongue-ACSR', image: '/media/hardware_images/Suspension_Insulatord4.glb' },
+                    { name: 'Uni-Grip: Adjustable Clevis Type-ACSR', image: '/media/hardware_images/Turnbuckle_Rodd5.glb' },
+                    { name: 'Uni-Grip: Eye Type, Single Tongue-Alloy & ACAR', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Uni-Grip: Eye Type, Double Tongue-Alloy & ACAR', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Uni-Grip: Adjustable Clevis Type-Alloy & ACAR', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Uni-Grip: Eye Type, Single Tongue-AAC', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Uni-Grip: Eye Type, Double Tongue-AAC', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Uni-Grip: Adjustable Clevis Type-AAC', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Conventional Two-Die System-ACSR', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Conventional Two-Die System-ACSS', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Conventional Two-Die System-ACSS/TW', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Conventional Deadend Accessories-AAC', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Galvanized Steel', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Static Wire Deadend Alumoweld & EHS Steel', image: '/media/hardware_images/admin_image.jpg' }
+                ],
+                'splices': [
+                    { name: 'Uni-Grip Full-Tension Splice-ACSR', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Uni-Grip Full-Tension Splice-Alloy & ACAR', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Uni-Grip:registered: Full-Tension Splice-AAC', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Uni-Grip Jumper Loop Partial Tension Splice', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Repair Sleeve-AAC, AAAC, ACAR & ACSR', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Repair Sleeve-ACSS', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Repair Sleeve-ACSS/TW', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Full Tension Splice Assembly-ACSR', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Full Tension Splice Assembly-ACSS', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Full Tension Splice Assembly-ACSS/TW', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Full Tension Splice-Alumoweld:registered: & EHS Steel', image: '/media/hardware_images/admin_image.jpg' }
+                ],
+                'terminals': [
+                    { name: 'Straight Pad for AAC, AAAC, ACAR & ACSR Conductor', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: '15 Degree Pad for AAC, AAAC, ACAR & ACSR Conductor', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Cable to Pad, Open Run, AAC, AAAC, ACAR & ACSR Conductor', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Cable to Pad, Open Run, ACSS', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Cable to Pad, Open Run, ACSS/TW', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Cable to Cable, Open Run, AAC, ALLOY, ACAR AND ACSR Conductors', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: '15 Degree Terminal Alumoweld:registered: & EHS Steel', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Straight Terminal Alumoweld:registered: & EHS Steel', image: '/media/hardware_images/admin_image.jpg' }
+                ],
+                'conductor': [
+                    { name: 'Vibration Damper 4R Stockbridge', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Aluminum Armor Rods', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Galvanized Steel Armor Rods', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Aluminum-Clad Steel Armor Rods', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Aluminum Line Guards', image: '/media/hardware_images/admin_image.jpg' },
+                    { name: 'Aluminum Protector Rods', image: '/media/hardware_images/admin_image.jpg' }
+                ]
+            };
+    
+            if (optionsWithImages[partType]) {
+
+                const checkboxContainer = document.createElement('div');
+                checkboxContainer.id = `checkbox-${partType}`;
+
+                {% comment %} checkboxContainer.innerHTML = `<h4>Select ${partType.replace('-', ' ')} Parts:</h4>`; {% endcomment %}
+                checkboxContainer.innerHTML = `<h4>Select ${this.options[this.selectedIndex].text} Parts:</h4>`;                
+
+                const listContainer = document.createElement('div');
+                listContainer.className = 'checkbox-list';
+
+                optionsWithImages[partType].forEach(option => {
+                    const checkboxDiv = document.createElement('div');
+                    checkboxDiv.className = 'checkbox-item';
+                    
+                    const checkbox = document.createElement('input');
+                    checkbox.type = 'checkbox';
+                    checkbox.id = `item-${option.name.replace(/\s+/g, '-').toLowerCase()}`;
+                    checkbox.name = `hardware_items_${partType}[]`;
+                    checkbox.value = option.name;
+                    checkbox.setAttribute('data-image', option.image);
+                    
+                    const label = document.createElement('label');
+                    label.htmlFor = checkbox.id;
+                    label.textContent = option.name;
+                    
+                    checkbox.addEventListener('change', function() {
+                        if (this.checked) {
+                            // Add to selected parts
+                            selectedParts[option.name] = {
+                                name: option.name,
+                                modelUrl: option.image,
+                                partType: partType
+                            };
+                            
+                            // Create preview in selected parts panel
+                            createSelectedPartPreview(option.name, option.image);
+                        } else {
+                            // Remove from selected parts
+                            delete selectedParts[option.name];
+                            
+                            // Remove preview from selected parts panel
+                            const previewToRemove = document.querySelector(`.selected-part-preview[data-model-name="${option.name}"]`);
+                            if (previewToRemove) {
+                                previewToRemove.remove();
+                            }
+                            
+                            // Clean up Three.js scene
+                            if (previewScenes[option.name]) {
+                                previewScenes[option.name].dispose();
+                                delete previewScenes[option.name];
+                            }
+                        }
+                    });
+                    
+                    checkboxDiv.appendChild(checkbox);
+                    checkboxDiv.appendChild(label);
+                    listContainer.appendChild(checkboxDiv);
+                });
+
+                checkboxContainer.appendChild(listContainer);
+                partItemsContainer.appendChild(checkboxContainer);
+            }
+        });
+
+    async function displayModelDimensions(modelName, modelUrl, previewDiv) {
+    const modelContainer = previewDiv.querySelector('.model-container');
+    if (!modelContainer) return;
+
+    // Remove any existing dimension containers first
+    const existingDimensions = modelContainer.querySelectorAll('.dimensions-container');
+    existingDimensions.forEach(el => el.remove());
+
+    // Remove loading/error messages
+    const messages = modelContainer.querySelectorAll('.dimensions-loading, .dimension-error, .no-dimensions');
+    messages.forEach(el => el.remove());
+
+    try {
+        const response = await fetch(`/hardware/dimensions/?name=${encodeURIComponent(modelName)}`);
+        
+        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+        
+        const data = await response.json();
+        
+        if (data.success && data.dimensions) {
+            createDimensionDisplay(modelContainer, modelName, modelUrl, data.dimensions);
+        } else {
+            // Show loading message while calculating from GLB
+            const loadingMsg = document.createElement('div');
+            loadingMsg.className = 'dimensions-loading';
+            loadingMsg.textContent = 'Calculating dimensions from model...';
+            modelContainer.appendChild(loadingMsg);
+            
+            loadGLB(modelUrl, modelName, true);
+        }
+    } catch (error) {
+        console.error('Error fetching dimensions:', error);
+        const errorMsg = document.createElement('div');
+        errorMsg.className = 'dimension-error';
+        errorMsg.textContent = 'Could not load dimensions';
+        modelContainer.appendChild(errorMsg);
+    }
+}
+
+function createDimensionDisplay(container, modelName, modelUrl, dimensions) {
+    // Create dimensions container
+    const dimensionsDiv = document.createElement('div');
+    dimensionsDiv.className = 'dimensions-container';
+    
+    // Add title
+    const title = document.createElement('h5');
+    title.textContent = 'Dimensions (mm):';
+    dimensionsDiv.appendChild(title);
+    
+    // Create dimension rows
+    const dimensionsList = document.createElement('div');
+    dimensionsList.className = 'dimensions-list';
+    
+    for (const [dimName, value] of Object.entries(dimensions)) {
+        if (value !== null && value !== undefined) {
+            const row = document.createElement('div');
+            row.className = 'dimension-row';
+            
+            const label = document.createElement('span');
+            label.className = 'dimension-label';
+            const displayName = dimName
+                .replace('_dimension', '')
+                .replace('_', ' ')
+                .replace(/([a-z])([A-Z])/g, '$1 $2')
+                .toUpperCase();
+            
+            label.textContent = `${displayName}:`;
+            
+            const val = document.createElement('span');
+            val.className = 'dimension-value';
+            val.textContent = value.toFixed(2);
+            
+            row.appendChild(label);
+            row.appendChild(val);
+            dimensionsList.appendChild(row);
+        }
+    }
+    
+    dimensionsDiv.appendChild(dimensionsList);
+    
+    // Add single refresh button
+    const refreshBtn = document.createElement('button');
+    refreshBtn.textContent = 'Recalculate Dimensions';
+    refreshBtn.className = 'refresh-dimensions-btn';
+    refreshBtn.onclick = () => {
+        loadGLB(modelUrl, modelName, true);
+    };
+    dimensionsDiv.appendChild(refreshBtn);
+    
+    // Add to container (after the canvas)
+    container.appendChild(dimensionsDiv);
+}
+
+   function createSelectedPartPreview(modelName, modelUrl) {
+    const container = document.getElementById('selected-parts-list');
+    
+    // Remove existing preview if it exists
+    const existingPreview = document.querySelector(`.selected-part-preview[data-model-name="${modelName}"]`);
+    if (existingPreview) {
+        existingPreview.remove();
+    }
+
+    // Create new preview container
+    const previewDiv = document.createElement('div');
+    previewDiv.className = 'selected-part-preview model-preview';
+    previewDiv.setAttribute('data-model-url', modelUrl);
+    previewDiv.setAttribute('data-model-name', modelName);
+    previewDiv.draggable = true;
+
+    // Create model container
+    const modelContainer = document.createElement('div');
+    modelContainer.className = 'model-container';
+    
+    // Add title
+    const title = document.createElement('h4');
+    title.textContent = modelName;
+    modelContainer.appendChild(title);
+    
+    // Add canvas for 3D preview
+    const canvas = document.createElement('canvas');
+    canvas.className = 'preview-canvas';
+    modelContainer.appendChild(canvas);
+
+    // Add loading placeholder
+    const loadingPlaceholder = document.createElement('div');
+    loadingPlaceholder.className = 'dimensions-loading';
+    loadingPlaceholder.textContent = 'Loading dimensions...';
+    modelContainer.appendChild(loadingPlaceholder);
+
+    previewDiv.appendChild(modelContainer);
+    container.appendChild(previewDiv);
+
+    // Initialize Three.js scene
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(75, 150/120, 0.1, 10);
+    const renderer = new THREE.WebGLRenderer({ 
+        canvas, 
+        antialias: true, 
+        alpha: true,
+        preserveDrawingBuffer: true
+    });
+    renderer.setSize(150, 120);
+    
+    // Add lighting
+    scene.add(new THREE.AmbientLight(0xffffff, 1));
+    const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+    directionalLight.position.set(1, 1, 1);
+    scene.add(directionalLight);
+
+    // Load the model
+    const loader = new THREE.GLTFLoader();
+    loader.load(modelUrl, function (gltf) {
+        const model = gltf.scene;
+        model.scale.set(0.8, 0.8, 0.8);
+        scene.add(model);
+        camera.position.set(0, 0, 2);
+        
+        function animate() {
+            requestAnimationFrame(animate);
+            model.rotation.y += 0.01;
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        previewScenes[modelName] = { scene, camera, renderer, model, animate };
+        displayModelDimensions(modelName, modelUrl, previewDiv);
+    });
+    
+    // Drag and drop setup
+    previewDiv.addEventListener('dragstart', (event) => {
+        event.dataTransfer.setData('modelUrl', modelUrl);
+        event.dataTransfer.setData('modelName', modelName);
+        const dragPreview = document.createElement('div');
+        dragPreview.style.width = '100px';
+        dragPreview.style.height = '100px';
+        dragPreview.style.background = '#eee';
+        dragPreview.style.border = '1px dashed #999';
+        document.body.appendChild(dragPreview);
+        event.dataTransfer.setDragImage(dragPreview, 50, 50);
+        setTimeout(() => document.body.removeChild(dragPreview), 0);
+    });
+}
+        function enableGLBDrag(modelUrl) {
+            const container = document.getElementById('image-display');
+            container.innerHTML = '';  // Clear previous content
+        
+            // Create a div container for the 3D preview
+            const previewDiv = document.createElement('div');
+            previewDiv.style.width = '200px';
+            previewDiv.style.height = '200px';
+            previewDiv.style.border = '1px solid #000';
+            previewDiv.style.cursor = 'grab';
+            previewDiv.setAttribute('data-model-url', modelUrl);
+            previewDiv.draggable = true;
+        
+            container.appendChild(previewDiv);
+        
+            // Three.js scene for preview
+            const previewScene = new THREE.Scene();
+            const previewCamera = new THREE.PerspectiveCamera(75, 1, 0.1, 10);
+            const previewRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            previewRenderer.setSize(200, 200);
+            previewDiv.appendChild(previewRenderer.domElement);
+        
+            // Add lighting
+            const light = new THREE.AmbientLight(0xffffff, 1);
+            previewScene.add(light);
+        
+            const loader = new THREE.GLTFLoader();
+            loader.load(modelUrl, function (gltf) {
+                const model = gltf.scene;
+                model.scale.set(0.8, 0.8, 0.8);  // Scale the model to fit
+                previewScene.add(model);
+        
+                previewCamera.position.set(0, 0, 2);
+        
+                function animatePreview() {
+                    requestAnimationFrame(animatePreview);
+                    model.rotation.y += 0.01; // Rotate slightly to show details
+                    previewRenderer.render(previewScene, previewCamera);
+                }
+                animatePreview();
+            });
+        
+            // Enable dragging for the preview
+            previewDiv.addEventListener('dragstart', (event) => {
+                event.dataTransfer.setData('modelUrl', modelUrl);
+            });
+        }
+        
+        
+    </script>
+    
+
+    
+    <script>
+    // Get popup close elements only (Save Assembly functionality removed)
+    const popupOverlay = document.getElementById('popup-overlay');
+    const popupClose = document.getElementById('popup-close');
+    const yesButton = document.getElementById('yes-btn');
+
+    // Close popup when clicking "x" in popup header
+    popupClose.addEventListener('click', () => {
+        popupOverlay.style.display = 'none'; // Hide overlay
+    });
+
+    // Close popup when clicking outside of it
+    popupOverlay.addEventListener('click', (event) => {
+        if (event.target === popupOverlay) {
+            popupOverlay.style.display = 'none'; // Hide overlay
+        }
+    });
+
+    // Submit form and redirect when clicking "Yes" on popup
+    yesButton.addEventListener('click', () => {
+        window.location.href = '/c3/'; // Replace with your desired redirect URL
+    });
+</script>
+
+   
+
+    <script>
+        // Add these functions to your existing JS code
+
+function saveState() {
+    // Get current state of all draggable objects
+    let state = draggableObjects.map(obj => ({
+        uuid: obj.uuid,
+        position: obj.position.clone(),
+        rotation: obj.rotation.clone(),
+        scale: obj.scale.clone(),
+        modelUrl: obj.userData.modelUrl || ''
+    }));
+    
+    if (historyIndex < history.length - 1) {
+        history = history.slice(0, historyIndex + 1);
+    }
+    history.push(state);
+    historyIndex = history.length - 1;
+}
+
+function exportGLB(toDB = false) {
+    const exporter = new THREE.GLTFExporter();
+
+    const exportGroup = new THREE.Group();
+    draggableObjects.forEach((obj, index) => {
+        const clone = obj.clone();
+        clone.userData.partId = `part-${index}`; // Or use your actual part IDs
+        exportGroup.add(clone);
+    });
+
+    const options = {
+        binary: true,
+        trs: true,
+        onlyVisible: true,
+        animations: []
+    };
+
+    exporter.parse(exportGroup, function (glb) {
+        const blob = new Blob([glb], { type: 'application/octet-stream' });
+        const reader = new FileReader();
+        reader.onload = function () {
+            const base64data = reader.result.split(',')[1];
+
+            if (toDB) {
+                document.getElementById('glb-data').value = 'data:application/octet-stream;base64,' + base64data;
+
+                let sceneState = draggableObjects.map(obj => ({
+                    uuid: obj.uuid,
+                    position: obj.position,
+                    rotation: obj.rotation,
+                    scale: obj.scale,
+                    modelUrl: obj.userData.modelUrl || ''
+                }));
+                document.getElementById('scene-data').value = JSON.stringify(sceneState);
+
+                // Submit using fetch instead of form submit
+                const form = document.getElementById('assembly-form');
+                const formData = new FormData(form);
+
+                fetch(form.action, {
+                    method: 'POST',
+                    body: formData,
+                    headers: {
+                        'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+                    },
+                })
+                .then(response => {
+                    if (response.ok) return response.json();
+                    return response.text().then(text => { throw new Error(text) });
+                })
+                .then(data => {
+                    if (data.success) {
+                        alert('Assembly saved successfully!');
+                        // Optionally reload form or redirect
+                        window.location.reload();
+                    } else {
+                        alert('Error: ' + (data.error || 'Invalid form'));
+                    }
+                })
+                .catch(error => {
+                    console.error('Form submit error:', error);
+                    alert('Form submission failed. Check console for details.');
+                });
+
+            } else {
+                downloadGLB(base64data, 'assembly.glb');
+            }
+        };
+        reader.readAsDataURL(blob);
+    }, options);
+}
+
+
+
+function downloadGLB(base64data, filename) {
+    const link = document.createElement('a');
+    link.href = 'data:application/octet-stream;base64,' + base64data;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+}
+
+// Call this after DOM is loaded
+document.addEventListener("DOMContentLoaded", () => {
+    init();
+    addExportButtons();
+    // ... rest of your existing DOMContentLoaded code
+});
+    </script>
+</body>
+</html>

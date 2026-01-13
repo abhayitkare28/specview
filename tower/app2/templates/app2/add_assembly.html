@@ -1,0 +1,33 @@
+<div class="container-wrapper">
+    <div class="content-container">
+        <div class="container-header">Add New Assembly</div>
+        <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            <input type="text" name="assembly_name" placeholder="Assembly Name" required>
+            <div id="parts-container">
+                <div class="part-entry">
+                    <select name="part_ids">
+                        {% for model in glb_models %}
+                            <option value="{{ model.id }}">{{ model.name }}</option>
+                        {% endfor %}
+                    </select>
+                    <input type="number" step="0.01" name="strengths" placeholder="Strength" required>
+                </div>
+            </div>
+            <button type="button" id="add-part-btn">Add Another Part</button>
+            <button type="submit">Save Assembly</button>
+        </form>
+    </div>
+</div>
+
+<style>
+/* Copy your CSS styles here from a3.html */
+</style>
+
+<script>
+document.getElementById('add-part-btn').addEventListener('click', function() {
+    const container = document.getElementById('parts-container');
+    const entry = document.querySelector('.part-entry').cloneNode(true);
+    container.appendChild(entry);
+});
+</script>

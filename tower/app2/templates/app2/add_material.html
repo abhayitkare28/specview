@@ -1,0 +1,375 @@
+{% extends "app2/base.html" %}
+{% load static %}  <!-- Load static here too for good measure -->
+
+{% block title %}Home - Material Matrix Viewer{% endblock %}
+
+{% block extra_css %}
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+
+    <style>
+        
+        .content {
+            flex-grow: 1;
+            padding: 30px;
+            margin-top: -20px;
+            margin-bottom: 60px;
+            margin-left: 20px;
+        }
+        
+        .form-container {
+            max-width: 500px;
+            margin: 0 auto;
+            background-color: transparent;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        .form-container h2 {
+            text-align: center;
+            background-color: #f4c948ff;
+            color: white;
+            border-radius: 8px;
+            padding: 2px;
+        }
+        
+        form {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        label {
+            display: inline-block;
+            margin-bottom: 5px;
+            color: #333;
+        }
+
+        /* Apply same size to all input fields */
+        input, select, textarea {
+            width: 100%;
+            padding: 8px;
+            margin-bottom: -10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+            transition: border-color 0.3s ease;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            border-color: #f4c948ff;
+            outline: none;
+            box-shadow: 0 0 0 2px rgba(255, 204, 0, 0.2);
+        }
+
+        /* Custom checkbox styling */
+        input[type="checkbox"] {
+            width: auto;
+            margin-right: 8px;
+            transform: scale(1.2);
+            accent-color: #f4c948ff;
+        }
+        
+        /* Buttons container */
+        .button-container {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 20px;
+        }
+        
+        .button {
+            width: 48%;
+            padding: 10px;
+            font-size: 15px;
+            border-radius: 8px;
+            text-align: center;
+            color: white;
+            text-decoration: none;
+            display: inline-block;
+            cursor: pointer;
+            box-sizing: border-box;
+            line-height: 1.1;
+        }
+        
+        .back-button {
+            background-color: #ccc;
+            color: #333;
+        }
+        
+        .submit-button {
+            background-color: #f4c948ff;
+            border: none;
+        }
+
+        .checkbox-scroll {
+            max-height: 200px;
+            overflow-y: auto;
+            border: 1px solid #ddd;
+            padding: 10px;
+            border-radius: 4px;
+            background-color: #fff;
+            margin-bottom: 10px;
+        }
+        
+        .checkbox-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        
+       .checkbox-label {
+            display: flex;
+            align-items: center;
+            gap: 50px;  /* You can adjust this if needed */
+            padding: 4px 8px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .checkbox-label span {
+            display: inline-block;
+            width: 100px;  /* Fixed width to handle long numbers uniformly */
+            text-align: left;
+            font-family: monospace;
+            overflow: hidden;
+            white-space: nowrap;
+            text-overflow: ellipsis;  /* Optional: hides overflow with "..." if number is too long */
+        }
+
+        .checkbox-label input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            margin: 0;
+            vertical-align: middle;
+            transform: translateY(0);  /* Ensure proper vertical alignment */
+        }
+
+    </style>
+
+{% endblock %}
+
+{% block content %}
+
+<div class="content">
+    <div class="form-container">
+        <h2>Add Assembly</h2>
+        {% if error_message %}
+            <div class="error-message">{{ error_message }}</div>
+        {% endif %}
+
+        <form method="POST" enctype="multipart/form-data">
+            {% csrf_token %}
+
+            <label for="company_name">Company:</label>
+            <select id="company_name" name="company_name" disabled>
+                <option value="{{ company_name }}">{{ company_name }}</option>
+            </select><br><br>
+
+            <label>
+                <input type="checkbox" id="use_existing_assembly" name="use_existing_assembly" value="yes" onchange="toggleExistingAssembly()"> Select from Existing Assembly Files
+            </label><br>
+
+            <!-- Existing assembly dropdown -->
+            <div id="existing_assembly_select" style="display:none;">
+                <label for="existing_assembly">Choose Assembly File:</label>
+                <select name="existing_assembly" id="existing_assembly" onchange="loadAssemblyDetails()">
+                    <option value="">Select an assembly file</option>
+                    {% for a in existing_assemblies %}
+                        {% if a.assembly_file %}
+                            <option value="{{ a.assembly_idd }}" data-file="{{ a.assembly_file.url }}" data-filename="{{ a.assembly_file.name|slice:'14:' }}">
+                                {{ a.assembly_file.name|slice:"14:" }}
+                            </option>
+                        {% endif %}
+                    {% endfor %}
+                </select><br>
+                <div id="selected_file_info" style="margin-top: 10px; display: none;">
+                    <strong>Selected File:</strong> <span id="file_name"></span>
+                    <a href="#" id="view_file_link" target="_blank">(View File)</a>
+                </div>
+            </div>
+            <br>
+
+            <label for="assembly_file"> Assembly File (PDF or Excel):</label>
+            <input type="file" id="assembly_file" name="assembly_file" accept=".pdf,.xlsx,.xls"><br><br>
+
+            <label for="assembly_category">Assembly Category:</label>
+            <select id="assembly_category" name="assembly_category" required>
+                <option value="">Select a category</option>
+                <option value="DEAD END POLE">Dead End Pole</option>
+                <option value="TANGENT POLE">Tangent Pole</option>
+                <option value="MISCELLANEOUS">Miscellaneous</option>
+                <option value="SUBSTATION">Substation</option>
+                <option value="OTHER">Other</option>
+                <option value="NA">N/A</option>
+            </select><br><br>
+
+            <label for="dwg_no">Drawing Number:</label>
+            <input type="text" id="dwg_no" name="dwg_no" required><br><br>
+
+            <label for="description">Type Description:</label>
+            <textarea id="description" name="description" required></textarea><br><br>
+
+            <label for="total">Total:</label>
+            <input type="number" id="total" name="total" required ><br><br>
+
+            <label for="str_number">Select Structure Numbers:</label>
+            <div class="checkbox-scroll">
+                <div id="str_number_group" class="checkbox-group">
+                    {% for stu in stu_numbers %}
+                    <label class="checkbox-label">
+                        <span>{{ stu.str_number }}</span>
+                        <input type="checkbox" name="str_number" value="{{ stu.id }}"
+                            {% if stu in assembly.str_numbers.all %}checked{% endif %}>
+                    </label>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <label for="assembly_data">Related Assembly Data (Optional):</label>
+            <select id="assembly_data" name="assembly_data">
+                <option value="">-- Select Assembly Data --</option>
+                {% for assembly_data in assemblies_data %}
+                    <option value="{{ assembly_data.id }}">{{ assembly_data.assembly_name }}</option>
+                {% endfor %}
+            </select><br><br>
+
+            <div class="button-container">
+                <a href="{% url 'get_material' %}" class="button back-button">Back</a>
+                <button type="submit" class="button submit-button">Add Assembly</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+
+{% endblock %}
+
+{% block extra_js %}
+
+
+<script>
+function toggleExistingAssembly() {
+    const checked = document.getElementById('use_existing_assembly').checked;
+    document.getElementById('existing_assembly_select').style.display = checked ? 'block' : 'none';
+    
+    // Disable form fields when using existing assembly
+    const fieldsToDisable = ['assembly_file'];
+    fieldsToDisable.forEach(fieldId => {
+        document.getElementById(fieldId).disabled = checked;
+        if (checked) {
+            document.getElementById(fieldId).required = false;
+        } else {
+            document.getElementById(fieldId).required = true;
+        }
+    });
+
+    // Clear selection when toggling
+    if (!checked) {
+        document.getElementById('existing_assembly').value = '';
+        document.getElementById('selected_file_info').style.display = 'none';
+    }
+}
+
+function loadAssemblyDetails() {
+    const select = document.getElementById('existing_assembly');
+    const selectedOption = select.options[select.selectedIndex];
+    const fileInfo = document.getElementById('selected_file_info');
+    const fileNameSpan = document.getElementById('file_name');
+    const viewFileLink = document.getElementById('view_file_link');
+
+    if (selectedOption.value) {
+        fileNameSpan.textContent = selectedOption.dataset.filename;
+        const fileUrl = selectedOption.dataset.file;
+        const fileExt = fileUrl.split('.').pop().toLowerCase();
+        
+        // For PDF files, open in browser (no download attribute)
+        if (fileExt === 'pdf') {
+            viewFileLink.href = fileUrl;
+            viewFileLink.removeAttribute('download');
+            viewFileLink.textContent = '(View PDF)';
+        } 
+        // For Excel files, force download
+        else if (fileExt === 'xlsx' || fileExt === 'xls') {
+            viewFileLink.href = fileUrl;
+            viewFileLink.setAttribute('download', '');
+            viewFileLink.textContent = '(Download Excel)';
+        }
+        
+        fileInfo.style.display = 'block';
+    } else {
+        fileInfo.style.display = 'none';
+    }
+}
+
+// Ensure disabled fields are included in form submission
+document.querySelector('form').addEventListener('submit', function() {
+    const disabledFields = this.querySelectorAll('input:disabled, select:disabled, textarea:disabled');
+    disabledFields.forEach(function(field) {
+        field.disabled = false;
+    });
+});
+</script>
+
+
+<script>
+    // Helper function to handle file selection and image display
+    function handleFileSelection(event) {
+        const files = event.target.files;
+        if (files.length > 0) {
+            const imageContainer = document.createElement('div');
+            for (let file of files) {
+                const imgElement = document.createElement('img');
+                imgElement.src = URL.createObjectURL(file);  
+                imgElement.style.width = '100px';  
+                imageContainer.appendChild(imgElement);
+            }
+            document.body.appendChild(imageContainer);  
+        } else {
+            alert('No files selected!');
+        }
+    }
+
+    // Assign click listeners to each menu item
+    document.getElementById('via-cutsheet').addEventListener('click', function(event) {
+        event.preventDefault();
+        document.getElementById('fileInput').click();
+    });
+
+    document.getElementById('via-excel-dimensions').addEventListener('click', function(event) {
+        event.preventDefault();
+        document.getElementById('fileInput').click();
+    });
+
+    document.getElementById('via-utility-client-standard').addEventListener('click', function(event) {
+        event.preventDefault();
+        document.getElementById('fileInput').click();
+    });
+
+    document.getElementById('via-excel-dimensions-assembly').addEventListener('click', function(event) {
+        event.preventDefault();
+        document.getElementById('fileInput').click();
+    });
+
+    // Handle file input change event
+    document.getElementById('fileInput').addEventListener('change', handleFileSelection);
+</script>
+
+<script>
+    function updateTotalFromCheckboxes() {
+        const checkboxes = document.querySelectorAll('input[name="str_number"]:checked');
+        const totalField = document.getElementById('total');
+        totalField.value = checkboxes.length;
+    }
+
+    // Attach change listener to the checkbox group
+    document.addEventListener('DOMContentLoaded', function () {
+        const checkboxGroup = document.getElementById('str_number_group');
+        checkboxGroup.addEventListener('change', updateTotalFromCheckboxes);
+
+        // Run it once to initialize the count on page load
+        updateTotalFromCheckboxes();
+    });
+</script>
+
+
+
+{% endblock %}

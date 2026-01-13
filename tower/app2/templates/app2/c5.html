@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Web Page</title>
+    {% load static %}
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f8f8f8;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        header, footer {
+            background-color: #5e99f5;
+            color: white;
+            padding: 10px 20px;
+            position: fixed;
+            width: 100%;
+            z-index: 1000;
+        }
+
+        header {
+            top: 0;
+        }
+
+        footer {
+            bottom: 0;
+            text-align: center;
+            padding: 15px;
+        }
+
+        .navbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 20px; /* Adjust to control overall padding */
+        }
+        
+        .header-title {
+            color: #ffcc00;
+            font-size: 22px;
+            margin: 0 5px 0 10px; /* Controls space around title */
+            white-space: nowrap;
+        }
+        
+        .menu {
+            display: flex;
+            gap: 5px; /* Control the spacing between menu items */
+        }
+        
+        .logo img {
+            height: 40px;
+            width: auto;
+            margin-left: -5px;
+        }
+        
+        
+        
+        .menu > div {
+            position: relative; /* Make dropdown container relative */
+            display: inline-block; /* Keep links in a row */
+            margin-left:20px;
+           
+        }
+        
+        .menu > div > a {
+            margin: 0 10px;
+            color: white;
+            text-decoration: none;
+            padding: 5px 5px;
+            transition: background-color 0.3s ease;
+            position: relative;
+        }
+        
+        .menu > div > a:hover {
+            background-color: #0056b3;
+            border-radius: 5px;
+        }
+        
+        /* Header dropdown styling */
+        .header-dropdown {
+            display: none;
+            position: absolute;
+            background-color: white;
+            top: 130%; /* Align directly below the link */
+            left: 0;
+            min-width: 160px;
+            box-shadow: 0px 8px 16px rgba(0,0,0,0.2);
+            z-index: 1;
+            left: -32px; /* Shift dropdown left by 10px */
+        
+        }
+        
+        
+        .header-dropdown a {
+            padding: 7px 12px;
+            color: black;
+            text-decoration: none;
+            display: block;
+            text-align: center;
+        }
+        
+        .header-dropdown a:hover {
+            background-color: #ffcc00;
+        }
+        
+        /* Show dropdown on hover */
+        .menu > div:hover .header-dropdown {
+            display: block; /* Show dropdown when hovering over the container */
+        }
+        
+        /* Nested dropdown styling */
+        .nested-dropdown {
+            display: none;
+            position: absolute;
+            background-color: white;
+            top: 10px; /* Align to the top of the dropdown */
+            left: 80%; /* Position to the right of the parent */
+            min-width: 180px;
+            box-shadow: 0px 8px 16px rgba(0, 0, 0, 0.2);
+            z-index: 2;
+        }
+        
+        .dropdown-item:hover .split-screen-dropdown {
+            display: block;
+        }
+        
+        /* Show the specific dropdown when hovering on Hardware */
+        .dropdown-item:hover .hardware-dropdown {
+            display: block;
+        }
+        
+        /* Show the specific dropdown when hovering on Assembly */
+        .dropdown-item:hover .assembly-dropdown {
+            display: block;
+        }
+        
+        
+        .search input {
+            padding: 3px;
+            border: none;
+            border-radius: 5px;
+            margin-right: 30px;
+            margin-left:25px;
+            width:50%;
+        }
+
+        footer p {
+            margin: 0;
+            font-size: 14px;
+        }
+
+        .sidebar {
+            width: 180px;
+            background-color: #e6f0ff;
+            padding: 15px;
+            position: fixed;
+            top: 60px;
+            bottom: 1px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            box-shadow: 2px 0 5px rgba(0, 0, 0, 0.1);
+            z-index: 1000;
+
+        }
+
+        .dropdown-btn {
+            background-color: #0056b3;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            cursor: pointer;
+            width: 100%;
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 16px;
+            position: relative;
+        }
+
+        .dropdown-content {
+            display: none;
+            flex-direction: column;
+            width: 80%;
+            background-color: white;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+            position: absolute;
+            z-index: 100;
+            text-align: center;
+            top: 50px;
+        }
+
+        .dropdown-content a {
+            padding: 2px 6px;
+            text-decoration: none;
+            color: black;
+            display: block;
+            text-align: center;
+        }
+
+        .dropdown-content a:hover {
+            background-color: #ffcc00;
+        }
+
+        .home-btn {
+            background-color: #ffcc00;
+            color: black;
+            padding: 10px 20px;
+            border: none;
+            cursor: pointer;
+            width: 100%;
+            text-align: center;
+            font-size: 16px;
+            display: flex;
+        }
+
+        .home-btn i {
+            margin-right: 10px;
+            margin-left: 25px;
+        }
+
+        .sidebar a {
+            margin-top: 8px;
+            color: #0056b3;
+            text-decoration: none;
+            font-size: 16px;
+            padding: 10px 0;
+            width: 100%;
+            text-align: center;
+            background-color: #e3e3e3;
+            border-radius: 5px;
+        }
+
+        .sidebar a:hover {
+            background-color: #ffcc00;
+        }
+
+        
+
+        .chart-container {
+            text-align: center;
+            margin: 5px 0;
+            margin-top: 90px;
+        }
+        
+        .chart-image-wrapper {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 0 auto;
+            max-width: 100%;
+            padding: 20px;
+            background-color: #fff;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+        
+        .chart-image {
+            width: 50%; /* Base width for the left image */
+            height: auto;
+            border-radius: 8px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+            margin: 0 10px;
+            object-fit: cover;
+        }
+        
+        /* Target the second image to make it smaller */
+        .chart-image-wrapper .chart-image:last-child {
+            width: 33%; /* Adjust this to make the right image smaller */
+            margin-left:250px;
+        }
+        /* Popup Overlay - Hidden by Default */
+        .popup-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: none; /* Hidden by default */
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+        }
+        
+        /* Popup Style */
+        .popup {
+            background-color: white;
+            padding: 20px;
+            border-radius: 0 0 10px 10px; /* Rounded only at the bottom */
+            text-align: center;
+            width: 500px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+            display: flex; /* Ensure flex for content alignment */
+            flex-direction: column; /* Stack elements vertically */
+            position: relative;
+        }
+        
+        /* Popup Header Style */
+        .popup .popup-header {
+            background-color: #ffec00;
+            color: black;
+            font-size: 12px;
+            padding: 10px;
+            display: flex;
+            justify-content: center; /* Center heading and close button */
+            align-items: center;
+            width: 100%;
+            margin-bottom: 20px;
+            box-sizing: border-box;
+            position: relative;
+        }
+        
+        .popup .popup-header h3 {
+            text-align: center; /* Center-align heading text */
+            flex: 1;
+        }
+        
+        /* Close Button Position */
+        .popup-close {
+            position: absolute;
+            right: 10px; /* Position close button on the right */
+            top: 10px;
+            font-size: 24px;
+            color: black;
+            cursor: pointer;
+        }
+        
+        /* Popup Title Style */
+        .popup h3 {
+            font-size: 16px;
+            color: black;
+            margin: 0;
+        }
+        
+        /* Popup Buttons Container */
+        .popup-buttons {
+            display: flex;
+            justify-content: center; /* Center align buttons horizontally */
+            margin-top: 20px; /* Space above the buttons */
+        }
+        
+        /* Popup Button Style */
+        .popup .popup-btn {
+            padding: 10px 20px;
+            margin: 5px; /* Space between buttons */
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+            border-radius: 10px;
+            color: white;
+            transition: background-color 0.3s ease;
+        }
+        
+        /* Button Colors */
+        .popup-btn.blue {
+            background-color: #007bff;
+        }
+        
+        .popup-btn.yellow {
+            background-color: #ffec00; /* Match the header */
+        }
+        
+        .popup-btn.red {
+            background-color: red;
+        }
+        
+        /* Button Hover Effect */
+        .popup-btn:hover {
+            opacity: 0.9;
+        }
+        
+        /* Specific Centering for Continue Button */
+        #continue-btn {
+            margin: 0 auto; /* Center the Continue button */
+        }
+        
+        /* Style for the dropdown link */
+        .dropdownl {
+            position: relative;
+            display: inline-block;
+            margin-left:30px;
+            padding:-5px;
+           
+        }
+    
+        .dropdown-link {
+            display: block;
+            padding: 10px 15px;
+            color: #333;
+            text-decoration: none;
+            background-color: #f8f9fa;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 10px;
+            transition: background-color 0.3s ease;
+        }
+        
+        .dropdown-link:hover {
+            background-color: #e2e6ea;
+        }
+        
+        /* Hidden by default (not displayed) */
+        .dropdown-contentl {
+            display: none;
+            position: absolute;
+            background-color: #ffffff;
+            min-width: 160px;
+            box-shadow: 0px 8px 16px 0px rgba(0,0,0,0.2);
+            z-index: 1;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        
+        /* Style for dropdown items */
+        .dropdown-contentl a {
+           
+            padding: 8px 5px;
+            text-decoration: none;
+            display: block;
+            font-size: 12px;
+            text-align:center;
+        }
+        
+        .dropdown-contentl a:hover {
+            background-color: #f1f1f1;
+        }
+        
+        /* Show the dropdown content on hover */
+        .dropdownl:hover .dropdown-contentl {
+            display: block;
+        }
+        
+        /* Adjust dropdown link for better alignment */
+        .dropdown-link {
+            display: flex;
+            align-items: center;
+            padding:-5px;
+            margin-bottom:15px;
+        }
+        
+        .dropdown-link i {
+            margin-right: 8px;
+            font-size:10px;
+        }
+
+    </style>
+</head>
+<body>
+    <!-- Header Section -->
+    <header>
+        <div class="navbar">
+            <div class="logo">
+                <a href="#"><img src="{% static 'app2/images/logo1.png' %}" alt="Logo"></a>
+            </div>
+            <h5 class="header-title">Material Matrix Viewer</h5> <!-- Title added here -->
+
+            <div class="menu">
+                <div>
+                    <a href="#">File</a>
+                    <div class="header-dropdown">
+                        <a href="{% url 'blank_page' %}">New</a>
+                        <a href="#">Save</a>
+                        <a href="#">Save As</a>
+                        <a href="#">Create New Template</a>
+                        <a href="#">Create New Cover Sheet</a>
+                    </div>
+                </div>
+
+                <div>
+                    <a href="#">Edit</a>
+                    <div class="header-dropdown">
+                        <a href="#">Material Dimension</a>
+                        <a href="#">Dimension Override</a>
+                        <a href="{% url 'general_catalog_list' %}">General Catalog</a>  
+                        <a href="{% url 'cutsheet_list1' %}">Cutsheet Catalog</a>
+                        <a href="#">Rendering</a>
+                        <a href="#">Zoom In</a>
+                        <a href="#">Zoom Out</a>
+                    </div>
+                </div>
+
+                <div>
+                    <a href="#">View</a>
+                    <div class="header-dropdown">
+                        <div class="dropdown-item">
+                            <a href="#">Split Screen</a>
+                            <div class="nested-dropdown split-screen-dropdown">
+                                <a href="{% url 'v1' %}">3D With Assembly & Structure List</a>
+                                <a href="{% url 'v3' %}">Assembly & Structure List With Assembly Breakdown</a>
+                                <a href="{% url 'v4' %}">Assembly & Structure List with Total BOM</a>
+                                <a href="{% url 'v5' %}">Assembly Breakdown With Total BOM</a>
+                                <a href="{% url 'v6' %}">Assembly Breakdown With Numerals</a>
+                                <a href="{% url 'v7' %}">Total BOM With Numerals</a>
+                                <a href="{% url 'v8' %}">Assembly & Structure List With Numerals</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+
+                
+                <div>
+                    <a href="#">Import</a>
+                    <div class="header-dropdown">
+                        <div class="dropdown-item">
+                            <a href="#">Hardware</a>
+                            <div class="nested-dropdown hardware-dropdown">
+                                <a href="{% url 'hardware_list' %}">Via Cutsheet</a>
+                                <a href="{% url 'upload_hardware' %}">Via File Upload</a>       
+                            </div>
+                        </div>
+                        <div class="dropdown-item">
+                            <a href="#">Assembly</a>
+                            <div class="nested-dropdown assembly-dropdown">
+                                <a href="{% url 'assembly_list' %}" >Via Utility/Client Standard</a>
+                                <a href="{% url 'upload_assembly' %}" >Via File Upload</a>     
+                            </div>
+                        </div>
+                        <a href="{% url 'coversheet_list' %}">Coversheet</a>
+                    </div>
+                </div>
+                <input type="file" id="fileInput" accept="image/*" style="display: none;" />
+
+                <div>
+                    <a href="#">Tabs</a>
+                    <div class="header-dropdown">
+                        <a href="{% url 'get_material' %}">Assembly & Structure List</a>
+                        <a href="{% url 'tab2' %}">Assembly Breakdown</a>
+                        <a href="{% url 'tab3' %}">Total BOM</a>
+                        <a href="{% url 'tab4' %}">Numerals</a>
+                        <a href="{% url 'tab5' %}">Removals</a>
+                        <a href="{% url 'tab6' %}">Catalog</a>
+                        <a href="{% url 'upload_cutsheet' %}">Cutsheet Database</a>
+
+                    </div>
+                </div>
+
+                <div>
+                    <a href="#">Create</a>
+                    <div class="header-dropdown">
+                        <a href="{% url 'c1' %}">Assembly</a>
+                        <div class="dropdown-item">
+                            <a href="#">Hardware</a>
+                            <div class="nested-dropdown assembly-dropdown">
+                                <a href="{% url 'c2' %}" >From Existing</a>
+                                <a href="#" >New</a>     
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <a href="#">Analyze</a>
+                    <div class="header-dropdown">
+                        <a href="{% url 'a1' %}">Fit Check</a>
+                        <a href="{% url 'a2' %}">Part Swap Check</a>
+                        <a href="{% url 'a3' %}">Basic Strength Check</a>
+                        <a href="{% url 'a5' %}">In-Depth Strength Check</a>
+                    </div>
+                </div>
+
+                <div>
+                    <a href="#">Settings</a>
+                    <div class="header-dropdown">
+                        
+                    </div>
+                </div>
+            </div>
+            <div class="search">
+                <input type="text" placeholder="Search">
+            </div>
+        </div>
+    </header>
+
+    
+     <!-- Sidebar Section -->
+     <div class="sidebar">
+        <button class="dropdown-btn">+ New</button>
+        <div class="dropdown-content">
+            <a href="{% url 'blank_page' %}">Blank Document</a>
+            <a href="#">Create from Template</a>
+        </div>
+
+        <a href="{% url 'companies' %}?company_name={{ company_name }}"><i class="fas fa-building"></i> Client Management</a>
+    
+    {% if company_names %}
+    <div class="dropdownl">
+        <a href="#" class="dropdown-link">
+            <i class="fa fa-circle"></i> {{ company_name }}
+        </a>
+        <div class="dropdown-contentl">
+            {% for name in company_names %}
+                <a href="{% url 'companies' %}?company_name={{ name.0 }}">{{ name.1 }}</a>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+        
+        <button class="home-btn" onclick="window.location.href='{% url 'home' %}';">
+            <i class="fas fa-home"></i> Home
+        </button>
+
+        <!-- Sidebar Links -->
+        <a href="#"><i class="fas fa-info-circle"></i> About</a>
+        <a href="#"><i class="fas fa-envelope"></i> Contact Us</a>
+        <a href="#"><i class="fas fa-question-circle"></i> Help</a>
+
+    </div>
+
+
+    <div class="chart-container" id="chartContainer">
+    <div class="chart-image-wrapper">
+        <img src="{% static 'app2/images/chart.png' %}" alt="Chart" class="chart-image">
+    </div>
+</div>
+
+<!-- First Popup -->
+<div class="popup-overlay" id="popup-overlay" style="display: none;">
+    <div class="popup" id="popup1">
+        <div class="popup-header">
+            <span class="popup-close" id="popup1-close">&times;</span>
+            <h3>Part ‘XXXXXX’ anchor shackle does not fit part ‘XXXXXX’ insulator. Continue?</h3>
+        </div>
+        <div class="popup-buttons">
+            <button class="popup-btn blue" id="yes-btn">Yes</button>
+            <button class="popup-btn yellow" id="examine-btn">Examine</button>
+            <button class="popup-btn red" id="cancel-btn">Cancel</button>
+        </div>
+    </div>
+</div>
+
+<!-- Second Popup -->
+<div class="popup-overlay" id="popup2-overlay" style="display: none;">
+    <div class="popup" id="popup2">
+        <div class="popup-header">
+            <span class="popup-close" id="popup2-close">&times;</span>
+            <h3>Fit check is within range</h3>
+        </div>
+        <div class="popup-buttons">
+            <button class="popup-btn blue" id="continue-btn">Continue</button>
+        </div>
+    </div>
+</div>
+
+
+
+
+    <script>
+        // Toggle dropdown on button click
+        document.querySelector('.dropdown-btn').addEventListener('click', function(event) {
+            var dropdownContent = document.querySelector('.dropdown-content');
+            dropdownContent.style.display = dropdownContent.style.display === 'flex' ? 'none' : 'flex';
+            event.stopPropagation();  // Prevent event from bubbling to document click handler
+        });
+    
+        // Close dropdown when clicking outside of it
+        document.addEventListener('click', function(event) {
+            var dropdownContent = document.querySelector('.dropdown-content');
+            var dropdownBtn = document.querySelector('.dropdown-btn');
+            
+            if (!dropdownContent.contains(event.target) && !dropdownBtn.contains(event.target)) {
+                dropdownContent.style.display = 'none';
+            }
+        });
+    </script>
+
+    <script>
+        // Open the overlay and first popup when triggered
+        document.getElementById("chartContainer").addEventListener("click", function() {
+            document.getElementById("popup-overlay").style.display = "flex";
+            document.getElementById("popup1").style.display = "flex"; // Show first popup
+        });
+    
+        // Close all popups when the close button in popup1 is clicked
+        document.getElementById("popup1-close").addEventListener("click", function() {
+            closeAllPopups();
+        });
+    
+        // Show popup2 when any button in popup1 is clicked
+        document.getElementById("yes-btn").addEventListener("click", function() {
+            openPopup2();
+        });
+        document.getElementById("examine-btn").addEventListener("click", function() {
+            openPopup2();
+        });
+        document.getElementById("cancel-btn").addEventListener("click", function() {
+            openPopup2();
+        });
+    
+        // Function to open the second popup and hide the first
+        function openPopup2() {
+            document.getElementById("popup-overlay").style.display = "none"; // Hide first popup overlay
+            document.getElementById("popup1").style.display = "none"; // Hide first popup
+            document.getElementById("popup2-overlay").style.display = "flex"; // Show second popup overlay
+            document.getElementById("popup2").style.display = "flex"; // Show second popup
+        }
+    
+        // Close all popups when the close button in popup2 is clicked
+        document.getElementById("popup2-close").addEventListener("click", function() {
+            closeAllPopups();
+        });
+    
+        // Close all popups and overlay when clicking outside the popup
+        document.getElementById("popup-overlay").addEventListener("click", function(e) {
+            if (e.target === this) {
+                closeAllPopups();
+            }
+        });
+    
+        document.getElementById("popup2-overlay").addEventListener("click", function(e) {
+            if (e.target === this) {
+                closeAllPopups();
+            }
+        });
+    
+        // Function to close all popups and the overlays
+        function closeAllPopups() {
+            document.getElementById("popup-overlay").style.display = "none";
+            document.getElementById("popup1").style.display = "none";
+            document.getElementById("popup2-overlay").style.display = "none";
+            document.getElementById("popup2").style.display = "none";
+        }
+    </script>
+
+    <script>
+        // Helper function to handle file selection and image display
+        function handleFileSelection(event) {
+            const files = event.target.files;
+            if (files.length > 0) {
+                const imageContainer = document.createElement('div');
+                for (let file of files) {
+                    const imgElement = document.createElement('img');
+                    imgElement.src = URL.createObjectURL(file);  
+                    imgElement.style.width = '100px';  
+                    imageContainer.appendChild(imgElement);
+                }
+                document.body.appendChild(imageContainer);  
+            } else {
+                alert('No files selected!');
+            }
+        }
+    
+        // Assign click listeners to each menu item
+        document.getElementById('via-cutsheet').addEventListener('click', function(event) {
+            event.preventDefault();
+            document.getElementById('fileInput').click();
+        });
+    
+        document.getElementById('via-excel-dimensions').addEventListener('click', function(event) {
+            event.preventDefault();
+            document.getElementById('fileInput').click();
+        });
+    
+        document.getElementById('via-utility-client-standard').addEventListener('click', function(event) {
+            event.preventDefault();
+            document.getElementById('fileInput').click();
+        });
+    
+        document.getElementById('via-excel-dimensions-assembly').addEventListener('click', function(event) {
+            event.preventDefault();
+            document.getElementById('fileInput').click();
+        });
+    
+        // Handle file input change event
+        document.getElementById('fileInput').addEventListener('change', handleFileSelection);
+    </script>
+</body>
+</html>

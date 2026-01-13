@@ -1,0 +1,15 @@
+Load Case Description,Set No.,Phase No.,Attach. Joint Labels,Structure Loads Vert. (lbs),Structure Loads Trans. (lbs),Structure Loads Long. (lbs)
+Hurricane NL+,1,1,1.1,299,-566,-3
+Hurricane NL+,9,1,9.1,87,0,0
+Hurricane NL+,9,2,9.2,87,0,0
+Hurricane NL+,9,3,9.3,87,0,0
+Hurricane NL+,10,1,10.1,802,-1132,-5
+Hurricane NL+,10,2,10.2,802,-1146,-5
+Hurricane NL+,10,3,10.3,802,-1162,-5
+Hurricane NL+,46,1,46.1,64,100,-1
+Hurricane NL+,49,1,49.1,165,-405,-2
+Hurricane NL+,49,2,49.2,165,-409,-2
+Hurricane NL+,49,3,49.3,165,-414,-2
+Hurricane NL+,50,1,50.1,164,-365,-2
+Hurricane NL+,50,2,50.2,164,-368,-2
+Hurricane NL+,50,3,50.3,164,-371,-2

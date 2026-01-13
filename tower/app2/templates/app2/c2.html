@@ -1,0 +1,629 @@
+{% extends "app2/base.html" %}
+{% load static %}  <!-- Load static here too for good measure -->
+
+{% block title %}Home - Material Matrix Viewer{% endblock %}
+
+{% block extra_css %}
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+       
+       :root {
+            --primary-color: #f4c948;
+            --primary-dark: #e6b800;
+            --secondary-color: #4291e6;
+            --secondary-dark: #0c2d5a;
+            --success-color: #4CAF50;
+            --light-gray: #f5f5f5;
+            --medium-gray: #e0e0e0;
+            --dark-gray: #333;
+            --white: #ffffff;
+            --shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            --border-radius: 6px;
+            --transition: all 0.3s ease;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: var(--dark-gray);
+            background-color: var(--light-gray);
+            padding: 15px;
+        }
+
+        /* Container */
+        .container {
+            max-width: 800px;
+            width: 90%;
+            margin: 20px auto;
+            background-color: var(--white);
+            border: 1px solid var(--medium-gray);
+            box-shadow: var(--shadow);
+            padding: 0;
+            border-radius: var(--border-radius);
+            overflow: hidden;
+        }
+
+        /* Header */
+        .header {
+            background-color: var(--primary-color);
+            padding: 15px 20px;
+            border-bottom: 1px solid var(--medium-gray);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header span {
+            font-weight: 600;
+            font-size: 1.25rem;
+            color: var(--dark-gray);
+        }
+
+        .close-button {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: var(--dark-gray);
+            transition: var(--transition);
+            padding: 5px;
+        }
+
+        .close-button:hover {
+            color: #000;
+            transform: scale(1.1);
+        }
+
+        /* Content Area */
+        .content {
+            padding: 20px;
+        }
+
+        .content label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: var(--dark-gray);
+        }
+
+        .content input[type="text"],
+        .content input[type="file"] {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 20px;
+            border: 1px solid var(--medium-gray);
+            border-radius: var(--border-radius);
+            font-size: 1rem;
+            transition: var(--transition);
+        }
+
+        .content input[type="text"]:focus,
+        .content input[type="file"]:focus {
+            outline: none;
+            border-color: var(--secondary-color);
+            box-shadow: 0 0 0 3px rgba(66, 145, 230, 0.2);
+        }
+
+        .content h4 {
+            margin: 20px 0 15px;
+            color: var(--dark-gray);
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .tab {
+            flex: 1 1 calc(50% - 10px);
+            padding: 12px;
+            background-color: var(--light-gray);
+            border: 1px solid var(--medium-gray);
+            text-align: center;
+            cursor: pointer;
+            border-radius: var(--border-radius);
+            font-weight: 500;
+            transition: var(--transition);
+        }
+
+        .tab:hover {
+            background-color: #e0e0e0;
+        }
+
+        .tab.active {
+            background-color: var(--secondary-color);
+            color: var(--white);
+            border-color: var(--secondary-color);
+        }
+
+        /* Hardware list */
+        .list-box select {
+            width: 100%;
+            height: 150px;
+            margin-bottom: 20px;
+            padding: 10px;
+            border-radius: var(--border-radius);
+            border: 1px solid var(--medium-gray);
+            font-size: 0.95rem;
+            transition: var(--transition);
+        }
+
+        .list-box select:focus {
+            outline: none;
+            border-color: var(--secondary-color);
+            box-shadow: 0 0 0 3px rgba(66, 145, 230, 0.2);
+        }
+
+        /* CSV Data Section */
+        #csv-data-section {
+            margin-top: 25px;
+            display: none;
+        }
+
+        #csv-data-section h4 {
+            margin-bottom: 15px;
+        }
+
+        #csv-data-table {
+            width: 100%;
+            border-collapse: collapse;
+            max-height: 300px;
+            overflow-y: auto;
+            display: block;
+            border: 1px solid var(--medium-gray);
+            border-radius: var(--border-radius);
+        }
+
+        #csv-data-table thead {
+            background-color: var(--light-gray);
+            position: sticky;
+            top: 0;
+        }
+
+        #csv-data-table th,
+        #csv-data-table td {
+            padding: 12px;
+            border: 1px solid var(--medium-gray);
+            text-align: left;
+        }
+
+        #csv-data-table tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+
+        /* Action Buttons */
+        .action-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 25px;
+        }
+
+        .save-button,
+        .view-button {
+            flex: 1 1 48%;
+            padding: 12px;
+            font-size: 1rem;
+            font-weight: 500;
+            border: none;
+            cursor: pointer;
+            border-radius: var(--border-radius);
+            text-align: center;
+            transition: var(--transition);
+        }
+
+        .save-button {
+            background: linear-gradient(to right, var(--secondary-color) 0%, var(--secondary-dark) 100%);
+            color: var(--white);
+        }
+
+        .save-button:hover {
+            background: linear-gradient(to right, var(--secondary-dark) 0%, #0a2540 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+        }
+
+        /* Alerts */
+        .alert {
+            max-width: 600px;
+            width: 90%;
+            margin: 20px auto;
+            padding: 15px;
+            border-radius: var(--border-radius);
+            font-size: 1rem;
+            font-weight: 500;
+            position: relative;
+            box-shadow: var(--shadow);
+            text-align: center;
+            animation: fadeIn 0.3s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .alert-success {
+            background-color: var(--success-color);
+            color: var(--white);
+        }
+
+        /* Hidden utility */
+        .hidden {
+            display: none;
+        }
+
+        /* Responsive Design */
+        @media screen and (max-width: 768px) {
+            .container {
+                width: 95%;
+                margin: 15px auto;
+            }
+
+            .header {
+                padding: 12px 15px;
+            }
+
+            .header span {
+                font-size: 1.1rem;
+            }
+
+            .content {
+                padding: 15px;
+            }
+
+            .tab {
+                flex: 1 1 100%;
+                padding: 10px;
+                font-size: 0.9rem;
+            }
+
+            .save-button,
+            .view-button {
+                flex: 1 1 100%;
+                padding: 10px;
+            }
+
+            #csv-data-table th,
+            #csv-data-table td {
+                padding: 8px;
+                font-size: 0.9rem;
+            }
+        }
+
+        @media screen and (max-width: 480px) {
+            .container {
+                width: 100%;
+                border-radius: 0;
+                border-left: none;
+                border-right: none;
+            }
+
+            .header {
+                flex-direction: row;
+                align-items: center;
+            }
+
+            .content input[type="text"],
+            .content input[type="file"] {
+                padding: 10px;
+            }
+
+            .list-box select {
+                height: 120px;
+            }
+        }
+    </style>
+{% endblock %}
+
+{% block content %}
+<div class="page-wrapper">
+    <div class="container">
+        {% if messages %}
+        <div id="alert-container">
+            {% for message in messages %}
+                <div class="alert alert-success">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        <div class="header">
+            <span>Hardware From Existing</span>
+          
+        </div>
+    
+        <div class="content">
+            <form method="POST" action="{% url 'c2' %}" enctype="multipart/form-data">
+                {% csrf_token %}
+
+                <label for="hardware-name">Enter Hardware Name</label>
+                <input type="text" id="hardware-name" name="name" required placeholder="e.g., Suspension Clamp Model X">
+
+                <h4>Type of Hardware</h4>
+                <div class="tabs">
+                    <button type="button" class="tab active" data-type="Line & Tower Hardware" onclick="showOptions(this)" aria-label="Line & Tower Hardware">
+                        <i class="fas fa-bolt"></i> Line & Tower
+                    </button>
+                    <button type="button" class="tab" data-type="Suspension Clamps" onclick="showOptions(this)" aria-label="Suspension Clamps">
+                        <i class="fas fa-grip-horizontal"></i> Suspension
+                    </button>
+                    <button type="button" class="tab" data-type="Deadends" onclick="showOptions(this)" aria-label="Deadends">
+                        <i class="fas fa-anchor"></i> Deadends
+                    </button>
+                    <button type="button" class="tab" data-type="Splices & Sleeves" onclick="showOptions(this)" aria-label="Splices & Sleeves">
+                        <i class="fas fa-link"></i> Splices
+                    </button>
+                    <button type="button" class="tab" data-type="Terminals & Taps" onclick="showOptions(this)" aria-label="Terminals & Taps">
+                        <i class="fas fa-plug"></i> Terminals
+                    </button>
+                    <button type="button" class="tab" data-type="Conductor Protection" onclick="showOptions(this)" aria-label="Conductor Protection">
+                        <i class="fas fa-shield-alt"></i> Protection
+                    </button>
+                </div>
+
+                <input type="hidden" id="type_of_hardware" name="type_of_hardware" value="Line & Tower Hardware">
+
+                <div class="list-box">
+                    {% for hardware_type, hardware_names in grouped_hardwares.items %}
+                        <select multiple id="{{ hardware_type|slugify }}-options"
+                            name="selected_options"
+                            class="hardware-select {% if hardware_type == 'Line & Tower Hardware' %}{% else %}hidden{% endif %}"
+                            onchange="hardwareSelected(this)"
+                            aria-label="{{ hardware_type }} options">
+                        {% for name in hardware_names %}
+                            <option value="{{ name }}">{{ name }}</option>
+                        {% endfor %}
+                        </select>
+                    {% endfor %}
+                </div>
+
+                
+
+                <div id="csv-data-section">
+                    <h4>Sub-category Data (from CSV)</h4>
+                    <table id="csv-data-table">
+                        <thead></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+
+                <div class="action-buttons">
+                    <button type="submit" class="save-button">
+                        <i class="fas fa-save"></i> Save Hardware
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+ {% endblock %}
+
+
+{% block extra_js %}
+
+
+    <script>
+        // Helper function to handle file selection and image display
+        function handleFileSelection(event) {
+            const files = event.target.files;
+            if (files.length > 0) {
+                const imageContainer = document.createElement('div');
+                for (let file of files) {
+                    const imgElement = document.createElement('img');
+                    imgElement.src = URL.createObjectURL(file);  
+                    imgElement.style.width = '100px';  
+                    imageContainer.appendChild(imgElement);
+                }
+                document.body.appendChild(imageContainer);  
+            } else {
+                alert('No files selected!');
+            }
+        }
+    
+        // Assign click listeners to each menu item
+        document.getElementById('via-cutsheet').addEventListener('click', function(event) {
+            event.preventDefault();
+            document.getElementById('fileInput').click();
+        });
+    
+        document.getElementById('via-excel-dimensions').addEventListener('click', function(event) {
+            event.preventDefault();
+            document.getElementById('fileInput').click();
+        });
+    
+        document.getElementById('via-utility-client-standard').addEventListener('click', function(event) {
+            event.preventDefault();
+            document.getElementById('fileInput').click();
+        });
+    
+        document.getElementById('via-excel-dimensions-assembly').addEventListener('click', function(event) {
+            event.preventDefault();
+            document.getElementById('fileInput').click();
+        });
+    
+        // Handle file input change event
+        document.getElementById('fileInput').addEventListener('change', handleFileSelection);
+    </script>
+
+    <script>
+        function showOptions(buttonElement) {
+            const selectedType = buttonElement.getAttribute("data-type");
+    
+            // Hide all dropdowns
+            document.querySelectorAll(".hardware-select").forEach(select => {
+                select.classList.add("hidden");
+            });
+    
+            // Show matching one
+            const id = selectedType.toLowerCase().replace(/ & /g, '-').replace(/\s+/g, '-');
+            const targetSelect = document.getElementById(`${id}-options`);
+            if (targetSelect) {
+                targetSelect.classList.remove("hidden");
+            }
+    
+            // Set hidden input
+            document.getElementById("type_of_hardware").value = selectedType;
+    
+            // Highlight active tab
+            document.querySelectorAll(".tab").forEach(tab => tab.classList.remove("active"));
+            buttonElement.classList.add("active");
+        }
+    
+        window.onload = function () {
+            const activeTab = document.querySelector(".tab.active");
+            if (activeTab) {
+                document.getElementById("type_of_hardware").value = activeTab.getAttribute("data-type");
+            }
+        };
+    </script>
+    
+    <script>
+        document.querySelectorAll('.tab').forEach((tab) => {
+    tab.addEventListener('click', function () {
+        const selectedType = tab.getAttribute('data-type');
+        const targetId = selectedType.toLowerCase().replace(/ & /g, '-').replace(/\s+/g, '-');
+
+        // Remove active class from all tabs
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+
+        // Hide all selects
+        document.querySelectorAll('.list-box select').forEach(select => select.classList.add('hidden'));
+
+        // Show current select
+        const targetSelect = document.getElementById(`${targetId}-options`);
+        if (targetSelect) {
+            targetSelect.classList.remove('hidden');
+
+            // 🟡 Trigger hardwareSelected if a value is already selected
+            const selectedOption = targetSelect.value || targetSelect.options[targetSelect.selectedIndex]?.value;
+            if (selectedOption) {
+                hardwareSelected(targetSelect);
+            } else {
+                // clear data display if no selection
+                const table = document.getElementById('csv-data-table');
+                table.querySelector('thead').innerHTML = '';
+                table.querySelector('tbody').innerHTML = '';
+                document.getElementById('csv-data-section').style.display = 'none';
+            }
+        }
+
+        document.getElementById("type_of_hardware").value = selectedType;
+    });
+});
+
+    
+        // On load, show first matching select
+        window.addEventListener('DOMContentLoaded', () => {
+            const activeTab = document.querySelector('.tab.active');
+            if (activeTab) {
+                const selectedType = activeTab.getAttribute('data-type');
+                const targetId = selectedType.toLowerCase().replace(/ & /g, '-').replace(/\s+/g, '-');
+                const selects = document.querySelectorAll('.hardware-select');
+                selects.forEach(s => s.classList.add('hidden'));
+
+                const targetSelect = document.getElementById(`${targetId}-options`);
+                if (targetSelect) {
+                    targetSelect.classList.remove('hidden');
+                }
+
+                document.getElementById("type_of_hardware").value = selectedType;
+            }
+        });
+
+    </script>
+    
+
+    <script>
+        // Auto-hide the alert after 5 seconds (5000 milliseconds)
+        setTimeout(function() {
+            const alertBox = document.getElementById('alert-container');
+            if (alertBox) {
+                alertBox.style.display = 'none';
+            }
+        }, 5000);
+
+        // Close alert manually
+        function closeAlert(el) {
+            el.parentElement.style.display = 'none';
+        }
+    </script>
+
+<script>
+function hardwareSelected(selectElement) {
+    const selectedHardware = selectElement.value;
+    const table = document.getElementById('csv-data-table');
+    const section = document.getElementById('csv-data-section');
+    const thead = table.querySelector('thead');
+    const tbody = table.querySelector('tbody');
+
+    // Always clear and hide before starting
+    if (!selectedHardware || selectedHardware === "") {
+        section.style.display = 'none';
+        thead.innerHTML = '';
+        tbody.innerHTML = '';
+        return;
+    }
+
+
+    // Add a cache-buster to avoid fetch caching issues
+    const url = `/get_subcategories_csv/?hardware_name=${encodeURIComponent(selectedHardware)}&t=${Date.now()}`;
+
+    fetch(url)
+        .then(response => response.json())
+        .then(data => {
+            // Again, clear everything before populating
+            thead.innerHTML = '';
+            tbody.innerHTML = '';
+
+            if (data.success) {
+                const rows = data.rows;
+
+                if (rows.length > 0) {
+                    const headers = Object.keys(rows[0]);
+                    const headerRow = document.createElement('tr');
+                    headers.forEach(header => {
+                        const th = document.createElement('th');
+                        th.textContent = header.replace(/_/g, " ");
+                        headerRow.appendChild(th);
+                    });
+                    thead.appendChild(headerRow);
+
+                    rows.forEach(row => {
+                        const tr = document.createElement('tr');
+                        headers.forEach(header => {
+                            const td = document.createElement('td');
+                            td.textContent = row[header];
+                            tr.appendChild(td);
+                        });
+                        tbody.appendChild(tr);
+                    });
+                } else {
+                    tbody.innerHTML = '<tr><td colspan="100%">No data found in CSV.</td></tr>';
+                }
+
+                section.style.display = 'block';
+            } else {
+                alert(`Error: ${data.error}`);
+            }
+        })
+        .catch(err => {
+            console.error('Error fetching CSV:', err);
+            alert('Failed to load CSV data.');
+        });
+}
+</script>
+
+
+{% endblock %}

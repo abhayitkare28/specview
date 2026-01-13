@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>View File - {{ file_name }}</title>
+    <style>
+        :root {
+        --primary-color: #3498db;
+        --secondary-color: #2980b9;
+        --background-color: #f9f9f9;
+        --text-color: #333;
+        --border-color: #ddd;
+        --hover-color: #f1f1f1;
+    }
+    
+    body {
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        line-height: 1.6;
+        color: var(--text-color);
+        background-color: var(--background-color);
+        margin: 0;
+        padding: 20px;
+    }
+    
+    .file-container {
+        max-width: 1200px;
+        margin: 0 auto;
+        background: white;
+        border-radius: 8px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        padding: 20px;
+        overflow-x: auto;
+    }
+    
+    .file-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+        padding-bottom: 15px;
+        border-bottom: 1px solid var(--border-color);
+    }
+    
+    .file-title {
+        font-size: 1.5rem;
+        color: var(--primary-color);
+        margin: 0;
+    }
+    
+    .download-btn {
+        background-color: var(--primary-color);
+        color: white;
+        border: none;
+        padding: 8px 16px;
+        border-radius: 4px;
+        cursor: pointer;
+        text-decoration: none;
+        font-size: 0.9rem;
+        transition: background-color 0.3s;
+    }
+    
+    .download-btn:hover {
+        background-color: var(--secondary-color);
+    }
+    
+    /* Text content styling */
+    .text-content {
+        white-space: pre-wrap;
+        font-family: 'Consolas', 'Monaco', monospace;
+        padding: 15px;
+        background-color: #f8f8f8;
+        border-radius: 4px;
+        border-left: 4px solid var(--primary-color);
+    }
+    
+    /* Table styling */
+    .data-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 15px 0;
+        font-size: 0.9em;
+        box-shadow: 0 0 20px rgba(0, 0, 0, 0.05);
+    }
+    
+    .data-table thead tr {
+        background-color: var(--primary-color);
+        color: white;
+        text-align: left;
+    }
+    
+    .data-table th,
+    .data-table td {
+        padding: 12px 15px;
+        border: 1px solid var(--border-color);
+        text-align: left;
+    }
+    
+    .data-table tbody tr {
+        border-bottom: 1px solid var(--border-color);
+    }
+    
+    .data-table tbody tr:nth-of-type(even) {
+        background-color: #f3f3f3;
+    }
+    
+    .data-table tbody tr:last-of-type {
+        border-bottom: 2px solid var(--primary-color);
+    }
+    
+    .data-table tbody tr:hover {
+        background-color: var(--hover-color);
+    }
+    
+    /* Responsive adjustments */
+    @media (max-width: 1024px) {
+        .file-container {
+            padding: 15px;
+        }
+        
+        .data-table {
+            font-size: 0.85em;
+        }
+        
+        .data-table th,
+        .data-table td {
+            padding: 10px 12px;
+        }
+    }
+    
+    @media (max-width: 768px) {
+        .file-container {
+            padding: 15px;
+        }
+        
+        .data-table {
+            font-size: 0.8em;
+        }
+        
+        .data-table th,
+        .data-table td {
+            padding: 8px 10px;
+        }
+    }
+    
+    @media (max-width: 480px) {
+        .file-header {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+        
+        .download-btn {
+            margin-top: 10px;
+            align-self: flex-end;
+        }
+        
+        .text-content {
+            font-size: 0.9rem;
+            overflow-x: auto;
+        }
+        
+        .data-table {
+            font-size: 0.75em;
+        }
+        
+        .data-table th,
+        .data-table td {
+            padding: 6px 8px;
+        }
+    }
+    
+    @media (max-width: 320px) {
+        .file-container {
+            padding: 10px;
+        }
+        
+        .file-title {
+            font-size: 1.2rem;
+        }
+        
+        .download-btn {
+            padding: 6px 12px;
+            font-size: 0.8rem;
+        }
+        
+        .text-content {
+            font-size: 0.8rem;
+        }
+        
+        .data-table {
+            font-size: 0.7em;
+        }
+        
+        .data-table th,
+        .data-table td {
+            padding: 4px 6px;
+        }
+    }
+    </style>
+</head>
+<body>
+    <div class="file-container">
+        <div class="file-header">
+            <h1 class="file-title">{{ file_name }}</h1>
+        </div>
+        
+        {% if file_type == 'text' %}
+            <div class="text-content">{{ content }}</div>
+        {% elif file_type == 'table' %}
+            {{ content|safe }}
+        {% endif %}
+    </div>
+</body>
+
+<script>
+    // Make tables more responsive by adding horizontal scroll on small screens
+    document.addEventListener('DOMContentLoaded', function() {
+        const tables = document.querySelectorAll('.data-table');
+        
+        tables.forEach(table => {
+            const wrapper = document.createElement('div');
+            wrapper.style.overflowX = 'auto';
+            wrapper.style.margin = '15px 0';
+            table.parentNode.insertBefore(wrapper, table);
+            wrapper.appendChild(table);
+        });
+        
+        // Add line numbers to text content if it's a text file
+        if (document.querySelector('.text-content')) {
+            const textContent = document.querySelector('.text-content');
+            const lines = textContent.textContent.split('\n');
+            let numberedContent = '';
+            
+            lines.forEach((line, i) => {
+                numberedContent += `<span style="color: #999; margin-right: 10px;">${i + 1}</span>${line}\n`;
+            });
+            
+            textContent.innerHTML = numberedContent;
+        }
+    });
+</script>
+
+{% comment %} THIS CODE IS TO EXTRCT IMAGES ALSO FROM PDF  {% endcomment %}
+{% comment %} <script type="module">
+  import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.150.1/build/three.module.js';
+  import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.150.1/examples/jsm/loaders/GLTFLoader.js';
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 1000);
+  const renderer = new THREE.WebGLRenderer();
+  document.body.appendChild(renderer.domElement);
+
+  const loader = new GLTFLoader();
+  loader.load('/media/extracted_3d_model.glb', function (gltf) {
+      scene.add(gltf.scene);
+      renderer.render(scene, camera);
+  });
+</script> {% endcomment %}
+
+</html>

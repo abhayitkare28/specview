@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ title|default:"Catalog File Viewer" }} - {{ file_name }}</title>
+    <style>
+        :root {
+            --primary-color: #3498db;
+            --secondary-color: #2980b9;
+            --background-color: #f9f9f9;
+            --text-color: #333;
+            --border-color: #ddd;
+            --hover-color: #f1f1f1;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: var(--text-color);
+            background-color: var(--background-color);
+            margin: 0;
+            padding: 20px;
+        }
+        
+        /* Container Styles (from catalog template) */
+        .container-wrapper {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .content-container {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            padding: 25px;
+            overflow-x: auto;
+        }
+        
+        .container-header {
+            font-size: 1.5rem;
+            color: var(--primary-color);
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .container-header small {
+            font-size: 1rem;
+            color: #666;
+            display: block;
+            margin-top: 5px;
+        }
+        
+        /* File Content Styles (from hardware template) */
+        .text-display {
+            white-space: pre-wrap;
+            font-family: 'Consolas', 'Monaco', monospace;
+            padding: 15px;
+            background-color: #f8f8f8;
+            border-radius: 4px;
+            border-left: 4px solid var(--primary-color);
+            overflow-x: auto;
+        }
+        
+        .table-display {
+            margin: 20px 0;
+            overflow-x: auto;
+        }
+        
+        /* Table Styling (from hardware template) */
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9em;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.05);
+        }
+        
+        .data-table thead tr {
+            background-color: var(--primary-color);
+            color: white;
+            text-align: left;
+        }
+        
+        .data-table th,
+        .data-table td {
+            padding: 12px 15px;
+            border: 1px solid var(--border-color);
+        }
+        
+        .data-table tbody tr:nth-of-type(even) {
+            background-color: #f3f3f3;
+        }
+        
+        .data-table tbody tr:hover {
+            background-color: var(--hover-color);
+        }
+        
+        /* Button Styles (from catalog template) */
+        .button-container {
+            margin-top: 25px;
+            text-align: right;
+        }
+        
+        .button {
+            display: inline-block;
+            padding: 10px 20px;
+            background-color: var(--primary-color);
+            color: white;
+            text-decoration: none;
+            border-radius: 4px;
+            transition: background-color 0.3s;
+        }
+        
+        .button:hover {
+            background-color: var(--secondary-color);
+        }
+        
+        /* Responsive Adjustments (combined) */
+        @media (max-width: 1024px) {
+            .content-container {
+                padding: 20px;
+            }
+            
+            .data-table {
+                font-size: 0.85em;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .container-header {
+                font-size: 1.3rem;
+            }
+            
+            .data-table th,
+            .data-table td {
+                padding: 10px 12px;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .content-container {
+                padding: 15px;
+            }
+            
+            .container-header {
+                font-size: 1.1rem;
+            }
+            
+            .text-display {
+                font-size: 0.9rem;
+            }
+            
+            .data-table {
+                font-size: 0.8em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container-wrapper">
+        <div class="content-container">
+            <div class="container-header">
+                {{ title|default:"Catalog File Viewer" }}
+                <small>{{ file_name }}</small>
+            </div>
+            
+            {% if file_type == 'text' %}
+                <div class="text-display" id="textContent">{{ content }}</div>
+            {% elif file_type == 'table' %}
+                <div class="table-display">
+                    {{ content|safe }}
+                </div>
+            {% endif %}
+            
+            <div class="button-container">
+                <a href="{% url 'general_catalog_list' %}" class="button">Back to Catalog</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Line numbering for text content
+            const textContent = document.getElementById('textContent');
+            if (textContent) {
+                const lines = textContent.textContent.split('\n');
+                let numberedContent = '';
+                
+                lines.forEach((line, i) => {
+                    numberedContent += `<span style="color: #999; margin-right: 10px; user-select: none;">${i + 1}</span>${line}\n`;
+                });
+                
+                textContent.innerHTML = numberedContent;
+            }
+            
+            // Responsive table wrapper
+            const tables = document.querySelectorAll('.data-table');
+            tables.forEach(table => {
+                if (!table.parentElement.classList.contains('table-display')) {
+                    const wrapper = document.createElement('div');
+                    wrapper.className = 'table-display';
+                    table.parentNode.insertBefore(wrapper, table);
+                    wrapper.appendChild(table);
+                }
+            });
+        });
+    </script>
+</body>
+</html>

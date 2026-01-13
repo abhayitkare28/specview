@@ -1,0 +1,75 @@
+from rest_framework.views import APIView
+from rest_framework.response import Response
+from rest_framework import status
+from django.core.files.uploadedfile import UploadedFile
+from .models import Assembly3DModel, Company
+
+class BulkUploadGLB(APIView):
+    """
+    API view for bulk uploading GLB files to create Assembly3DModel instances.
+    Expects:
+    - 'glb_files': A list of GLB files (multipart/form-data)
+    - 'part_type': The part type (from PART_TYPE_CHOICES)
+    - 'company': The company ID (integer)
+    For each file, the model name will be derived from the filename (without extension).
+    Dimensions can be added later via update if needed.
+    """
+    
+    def post(self, request):
+        files = request.FILES.getlist('glb_files')
+        part_type = request.data.get('part_type')
+        company_id = request.data.get('company')
+        
+        if not files:
+            return Response({'error': 'No GLB files provided'}, status=status.HTTP_400_BAD_REQUEST)
+        
+        if not part_type or part_type not in dict(Assembly3DModel.PART_TYPE_CHOICES):
+            return Response({'error': 'Invalid or missing part_type'}, status=status.HTTP_400_BAD_REQUEST)
+        
+        try:
+            company = Company.objects.get(id=company_id)
+        except Company.DoesNotExist:
+            return Response({'error': 'Company not found'}, status=status.HTTP_400_BAD_REQUEST)
+        
+        created_instances = []
+        errors = []
+        
+        for file in files:
+            # Check file size (optional, but good practice)
+            if file.size > 50 * 1024 * 1024:  # 50 MB limit per file
+                errors.append(f"File {file.name} exceeds 50 MB limit")
+                continue
+            
+            # Derive name from filename (remove extension)
+            name = file.name.rsplit('.', 1)[0] if '.' in file.name else file.name
+            
+            # Check for uniqueness (based on unique_together)
+            if Assembly3DModel.objects.filter(name=name, company=company, part_type=part_type).exists():
+                errors.append(f"Duplicate found for {name} - skipped")
+                continue
+            
+            try:
+                # Create and save instance
+                instance = Assembly3DModel(
+                    name=name,
+                    part_type=part_type,
+                    company=company,
+                    glb_file=file
+                )
+                instance.save()
+                created_instances.append({
+                    'id': instance.id,
+                    'name': instance.name,
+                    'file_size': file.size
+                })
+            except Exception as e:
+                errors.append(f"Error saving {file.name}: {str(e)}")
+        
+        response_data = {
+            'message': f'Successfully created {len(created_instances)} instances',
+            'created': created_instances,
+        }
+        if errors:
+            response_data['errors'] = errors
+        
+        return Response(response_data, status=status.HTTP_201_CREATED if created_instances else status.HTTP_400_BAD_REQUEST)

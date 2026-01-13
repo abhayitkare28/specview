@@ -1,0 +1,350 @@
+
+{% extends "app2/base.html" %}
+{% load static %}  <!-- Load static here too for good measure -->
+
+{% block title %}Home - Material Matrix Viewer{% endblock %}
+
+{% block extra_css %}
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+       
+     .container-wrapper {
+        display: flex;
+        flex-direction: row;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        padding: 10px;
+        gap: 20px;
+        margin-top: 10px;
+    }
+    
+    .content-container {
+        background-color: white;
+        border-radius: 5px;
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        flex: 1 1 45%;
+        min-width: 300px;
+        padding: 15px;
+        height: auto;
+        max-height: 70vh;
+        overflow-y: auto;
+    }
+    
+    .container-header {
+            background-color: #f4c948ff;
+            color: black;
+            font-weight: bold;
+            padding: 10px;
+            border-radius: 5px 5px 0 0;
+            margin: -10px -10px 10px -10px;
+        }
+    /* Assembly list styles */
+    .assemblies-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .assembly-item {
+        padding: 10px;
+        border-radius: 5px;
+        background-color: #f8f9fa;
+        transition: all 0.2s;
+    }
+
+    .assembly-item .badge {
+        font-size: 0.7rem;
+        padding: 0.2em 0.4em;
+    }
+
+    /* Table styles */
+    .table-responsive {
+        overflow-x: auto;
+    }
+
+    .table {
+        font-size: 0.85rem;
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0;
+    }
+
+    .table th, .table td {
+        padding: 0.5rem;
+        vertical-align: middle;
+        border-top: 1px solid #dee2e6;
+        text-align:center;
+    }
+
+    .table thead th {
+        position: sticky;
+        top: 0;
+        background-color: #f8f9fa;
+        z-index: 2;
+    }
+
+    .assembly-group-header {
+        background-color: #e9ecef !important;
+        position: sticky;
+        top: 38px;
+        z-index: 1;
+    }
+
+    .assembly-group-header td {
+        padding: 0.5rem 1rem !important;
+        font-weight: bold;
+    }
+
+    /* File link styling */
+    .file-link {
+        color: #0d6efd;
+        text-decoration: none;
+    }
+
+    .file-link:hover {
+        text-decoration: underline;
+    }
+        
+        /* Responsive adjustments */
+        @media (max-width: 992px) {
+            .content-container {
+                flex: 1 1 100%;
+                height: auto;
+                max-height: 50vh;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .container-wrapper {
+                padding: 10px;
+                gap: 15px;
+            }
+            
+            .container-header {
+                padding: 10px;
+                font-size: 1.1rem;
+            }
+            
+            .container-body {
+                padding: 10px;
+            }
+        }
+        
+        @media (max-width: 576px) {
+            .content-container {
+                min-width: 100%;
+            }
+            
+            .assembly-item {
+                padding: 10px;
+            }
+            
+            .table {
+                font-size: 0.9rem;
+            }
+            
+            .table th, .table td {
+                padding: 8px;
+            }
+        }
+        
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 4px;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: #c1c1c1;
+            border-radius: 4px;
+        }
+    
+       
+    </style>
+
+      {% endblock %}
+
+{% block content %}
+
+   <div class="container-wrapper">
+    <!-- Left Container - Assemblies -->
+    <div class="content-container">
+        <div class="container-header">Assembly & Structure List</div>
+        
+        <div class="assemblies-list">
+            {% for assembly in assemblies %}
+                <div class="assembly-item" data-assembly-id="{{ assembly.assembly_idd }}">
+                    <div class="d-flex justify-content-between">
+                        <strong>Assembly {{ assembly.assembly_idd }}</strong>
+                        <span class="badge bg-primary">{{ assembly.parts.count }} parts</span>
+                    </div>
+                    <div>{{ assembly.assembly_category }}</div>
+                    <div class="text-muted small">DWG No: {{ assembly.dwg_no }}</div>
+                    <div class="text-muted small">Description: {{ assembly.type_description }}</div>
+                    <div class="text-muted small">Total: {{ assembly.total }}</div>
+                    <div class="text-muted small">
+                        Str Numbers: 
+                        {% for str_no in assembly.str_numbers.all %}
+                            {{ str_no.number }}{% if not forloop.last %}, {% endif %}
+                        {% empty %}
+                            None
+                        {% endfor %}
+                    </div>
+                    <div class="text-muted small">
+                        File: 
+                        {% if assembly.assembly_file %}
+                            <a href="{{ assembly.assembly_file.url }}" target="_blank" class="file-link">Download</a>
+                        {% else %}
+                            None
+                        {% endif %}
+                    </div>
+                </div>
+            {% empty %}
+                <div class="text-muted">
+                    No assemblies found{% if company_name %} for {{ company_name }}{% endif %}.
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+    
+    <!-- Right Container - Assembly Parts -->
+    <div class="content-container">
+        <div class="container-header">Total BOM</div>
+        
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Assembly</th>
+                        <th>Part No</th>
+                        <th>Description</th>
+                        <th>Total QTY</th>
+                        
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for assembly in assemblies %}
+                        {% with assembly.parts.all as parts %}
+                            {% if parts %}
+                                {% for part in parts %}
+                                    <tr data-assembly-id="{{ assembly.assembly_idd }}">
+                                        <td>{{ assembly.assembly_idd }}</td>
+                                        <td>{{ part.part_number }}</td>
+                                        <td>{{ part.part_description }}</td>
+                                        <td>{{ part.assembly_total|default:"-" }}</td>
+                                    </tr>
+                                {% endfor %}
+                            {% endif %}
+                        {% endwith %}
+                    {% empty %}
+                        <tr>
+                            <td colspan="7" class="text-muted">No parts found.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+
+    <script>
+        // Helper function to handle file selection and image display
+        function handleFileSelection(event) {
+            const files = event.target.files;
+            if (files.length > 0) {
+                const imageContainer = document.createElement('div');
+                for (let file of files) {
+                    const imgElement = document.createElement('img');
+                    imgElement.src = URL.createObjectURL(file);  
+                    imgElement.style.width = '100px';  
+                    imageContainer.appendChild(imgElement);
+                }
+                document.body.appendChild(imageContainer);  
+            } else {
+                alert('No files selected!');
+            }
+        }
+    
+        // Assign click listeners to each menu item
+        document.getElementById('via-cutsheet').addEventListener('click', function(event) {
+            event.preventDefault();
+            document.getElementById('fileInput').click();
+        });
+    
+        document.getElementById('via-excel-dimensions').addEventListener('click', function(event) {
+            event.preventDefault();
+            document.getElementById('fileInput').click();
+        });
+    
+        document.getElementById('via-utility-client-standard').addEventListener('click', function(event) {
+            event.preventDefault();
+            document.getElementById('fileInput').click();
+        });
+    
+        document.getElementById('via-excel-dimensions-assembly').addEventListener('click', function(event) {
+            event.preventDefault();
+            document.getElementById('fileInput').click();
+        });
+    
+        // Handle file input change event
+        document.getElementById('fileInput').addEventListener('change', handleFileSelection);
+    </script>
+
+
+     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    // Search functionality
+    document.getElementById('assemblySearch')?.addEventListener('input', function(e) {
+        const searchTerm = e.target.value.toLowerCase();
+        const assemblyItems = document.querySelectorAll('.assembly-item');
+        
+        assemblyItems.forEach(item => {
+            const searchText = item.textContent.toLowerCase();
+            if (searchText.includes(searchTerm)) {
+                item.style.display = 'block';
+            } else {
+                item.style.display = 'none';
+            }
+        });
+    });
+    
+    // Highlight matching rows when hovering over assemblies
+    document.querySelectorAll('.assembly-item').forEach(item => {
+        item.addEventListener('mouseenter', function() {
+            const assemblyId = this.getAttribute('data-assembly-id');
+            document.querySelectorAll(`tr[data-assembly-id="${assemblyId}"]`).forEach(row => {
+                row.style.backgroundColor = '#f8f9fa';
+            });
+        });
+        
+        item.addEventListener('mouseleave', function() {
+            const assemblyId = this.getAttribute('data-assembly-id');
+            document.querySelectorAll(`tr[data-assembly-id="${assemblyId}"]`).forEach(row => {
+                row.style.backgroundColor = '';
+            });
+        });
+    });
+    
+    // Preserve scroll position
+    document.addEventListener('DOMContentLoaded', function() {
+        const scrollPos = sessionStorage.getItem('assemblyListScrollPos');
+        if (scrollPos) {
+            document.querySelector('.content-container').scrollTop = scrollPos;
+        }
+        
+        window.addEventListener('beforeunload', function() {
+            sessionStorage.setItem('assemblyListScrollPos', 
+                document.querySelector('.content-container').scrollTop);
+        });
+    });
+</script>
+
+{% endblock %}

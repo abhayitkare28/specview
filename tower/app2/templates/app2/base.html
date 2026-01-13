@@ -1,0 +1,1171 @@
+{% load static %}  <!-- This must be at the VERY TOP of the file -->
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Material Matrix Viewer</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        :root {
+            /* Primary Colors */
+            --primary-blue: #4976b5ff;  /* Deepened primary blue */
+            --dark-blue: #0d3a7a;
+            --light-blue: #e1eaf5;
+            --middle-blue:#1252a7;
+            
+            /* Accent Colors */
+            --accent-yellow: #ffc107;
+            --dark-yellow: #e6a800;
+            --light-yellow: #fff8e6;
+            
+            /* Background Colors */
+            --bg-light: #f8fafc;
+            --bg-medium: #f0f4f8;
+            --bg-dark: #e1e8ed;
+            
+            /* Text Colors */
+            --text-dark: #2d3748;
+            --text-medium: #4a5568;
+            --text-light: #718096;
+            
+            /* UI Colors */
+            --ui-white: #ffffff;
+            --ui-light: #edf2f7;
+            --ui-medium: #e2e8f0;
+            --ui-dark: #cbd5e0;
+            
+            /* Status Colors */
+            --success: #38a169;
+            --warning: #dd6b20;
+            --error: #e53e3e;
+            
+            /* Shadows */
+            --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.1);
+            --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.1);
+            --shadow-lg: 0 10px 15px rgba(0, 0, 0, 0.1);
+            
+            /* Transitions */
+            --transition-fast: all 0.15s ease;
+            --transition-normal: all 0.3s ease;
+            --transition-slow: all 0.5s ease;
+            
+            /* Border Radius */
+            --radius-sm: 4px;
+            --radius-md: 8px;
+            --radius-lg: 12px;
+            
+            /* Spacing */
+            --space-xs: 0.25rem;
+            --space-sm: 0.5rem;
+
+            --space-smm: 0.8rem;
+            --space-mdd: 2rem;
+
+            --space-md: 1rem;
+            --space-lg: 1.5rem;
+            --space-xl: 2rem;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+            background-color: var(--bg-light);
+            color: var(--text-dark);
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+
+        /* Header Styles */
+        header {
+            background: linear-gradient(135deg, var(--primary-blue) 0%, var(--dark-blue) 100%);
+            box-shadow: var(--shadow-lg);
+            position: fixed;
+            width: 100%;
+            top: 0;
+            z-index: 1000;
+            padding: 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .navbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 var(--space-md);
+            height: 60px;
+        }
+
+        .logo-container {
+            display: flex;
+            align-items: center;
+            gap: var(--space-sm);
+        }
+
+        .logo img {
+            height: 36px;
+            width: auto;
+            filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.2));
+            margin-top:13px;
+        }
+
+        .header-title {
+            color: var(--accent-yellow);
+            font-size: 1.25rem;
+            font-weight: 600;
+            white-space: nowrap;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Main Navigation */
+        .main-nav {
+            display: flex;
+            align-items: center;
+            gap: var(--space-md); /* Increased gap */
+        }
+
+        .menu {
+            display: flex;
+            list-style: none;
+            gap: var(--space-xs); /* Added gap between menu items */
+        }
+
+        .menu-item {
+            position: relative;
+        }
+
+        .menu-link {
+            color: rgba(255, 255, 255, 0.9);
+            text-decoration: none;
+            padding: var(--space-sm) var(--space-md); /* Increased padding */
+            display: block;
+            font-weight: 500;
+            transition: var(--transition-fast);
+            border-radius: var(--radius-sm);
+            font-size: 1.1rem;
+            position: relative;
+        }
+
+        .menu-link:hover, 
+        .menu-item:hover .menu-link {
+            color: var(--ui-white);
+            background-color: rgba(255, 255, 255, 0.15);
+        }
+
+        .menu-link::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 2px;
+            background-color: var(--accent-yellow);
+            transition: var(--transition-fast);
+        }
+
+        .menu-item:hover .menu-link::after {
+            width: 60%;
+        }
+        
+       /* Dropdown Styles */
+        .dropdown-menu {
+            position: absolute;
+            top: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: var(--ui-white);
+            min-width: 220px;
+            box-shadow: var(--shadow-lg);
+            border-radius: var(--radius-md);
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+            z-index: 100;
+            padding: var(--space-sm) 0;
+            border: 1px solid var(--ui-medium);
+        }
+
+        .menu-item:hover .dropdown-menu {
+            opacity: 1;
+            visibility: visible;
+        }
+
+
+
+
+        .dropdown-item {
+            position: relative;
+        }
+
+        .dropdown-link {
+            color: var(--text-medium);
+            padding: var(--space-sm) var(--space-lg);
+            display: block;
+            transition: var(--transition-fast);
+            font-size: 1rem;
+            text-align: center; /* Center align text */
+        }
+
+        .dropdown-link:hover {
+            background-color: var(--light-yellow);
+            color: var(--text-dark);
+        }
+
+        /* Nested Dropdown */
+        .nested-dropdown {
+            position: absolute;
+            left: 100%;
+            top: 0;
+            background-color: var(--ui-white);
+            min-width: 220px;
+            box-shadow: var(--shadow-lg);
+            border-radius: 0 var(--radius-md) var(--radius-md) var(--radius-md);
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+        }
+
+        .dropdown-item:hover .nested-dropdown {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        /* Remove list bullets from all dropdown items */
+        .dropdown-menu, 
+        .dropdown-menu ul, 
+        .nested-dropdown {
+            list-style-type: none !important;
+            padding-left: 0 !important;
+        }
+
+        /* Remove any potential pseudo-elements */
+        .dropdown-link::before,
+        .dropdown-link::after {
+            content: none !important;
+        }
+
+        .dropdown-link, .nested-dropdown .dropdown-link {
+    text-decoration: none !important;
+}
+        /* Search Bar */
+        .search {
+            position: relative;
+            margin-left: var(--space-md);
+        }
+
+        .search-input {
+            padding: var(--space-sm) var(--space-md) var(--space-sm) 2.5rem;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: var(--radius-lg);
+            width: 200px;
+            transition: var(--transition-normal);
+            font-size: 0.9rem;
+            background-color: rgba(255, 255, 255, 0.15);
+            color: var(--ui-white);
+            backdrop-filter: blur(5px);
+        }
+
+        .search-input::placeholder {
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: var(--accent-yellow);
+            box-shadow: 0 0 0 2px rgba(255, 193, 7, 0.2);
+            width: 250px;
+            background-color: rgba(255, 255, 255, 0.25);
+        }
+
+        .search-icon {
+            position: absolute;
+            left: var(--space-md);
+            top: 50%;
+            transform: translateY(-50%);
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        .search-highlight {
+            background-color: rgba(255, 193, 7, 0.3);
+            border-radius: 2px;
+        }
+
+        /* Sidebar Styles */
+        .sidebar {
+            width: 240px;
+            background-color: var(--ui-white);
+            position: fixed;
+            top: 60px;
+            bottom: 0;
+            left: 0;
+            padding: var(--space-md);
+            overflow-y: auto;
+            box-shadow: var(--shadow-md);
+            z-index: 900;
+            transition: var(--transition-normal);
+            border-right: 1px solid var(--ui-medium);
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-sm);
+        }
+
+        .sidebar-btn {
+            width: 100%;
+            padding: var(--space-md);
+            margin-bottom: var(--space-sm);
+            background: linear-gradient(to right, var(--primary-blue) 0%, var(--dark-blue) 100%);
+            color: var(--ui-white);
+            border: none;
+            border-radius: var(--radius-md);
+            font-weight: 500;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: var(--transition-normal);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .sidebar-btn:hover {
+            background: linear-gradient(to right, var(--dark-blue) 0%, #0c2d5a 100%);
+            transform: translateY(-1px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .sidebar-btn i {
+            margin-right: var(--space-sm);
+        }
+
+        .sidebar-link {
+            display: flex;
+            align-items: center;
+            padding: var(--space-sm) var(--space-md);
+            color: var(--text-medium);
+            text-decoration: none;
+            border-radius: var(--radius-md);
+            transition: var(--transition-fast);
+            background-color: var(--ui-light);
+        }
+
+        .sidebar-link:hover {
+            background-color: var(--light-blue);
+            color: var(--primary-blue);
+            transform: translateX(3px);
+        }
+
+        .sidebar-link i {
+            margin-right: var(--space-md);
+            width: 20px;
+            text-align: center;
+            color: var(--text-light);
+        }
+
+        .sidebar-link:hover i {
+            color: var(--primary-blue);
+        }
+
+        /* Dropdown in Sidebar */
+        .sidebar-dropdown {
+            margin-bottom: var(--space-sm);
+        }
+
+        .sidebar-dropdown-btn {
+            width: 100%;
+            padding: var(--space-sm) var(--space-md);
+            background-color: var(--ui-light);
+            color: var(--text-dark);
+            border: 1px solid var(--ui-medium);
+            border-radius: var(--radius-md);
+            text-align: left;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: var(--transition-fast);
+        }
+
+        .sidebar-dropdown-btn:hover {
+            border-color: var(--primary-blue);
+            background-color: var(--light-blue);
+        }
+
+        .sidebar-dropdown-content {
+            display: none;
+            padding: var(--space-sm);
+            background-color: var(--bg-medium);
+            border-radius: 0 0 var(--radius-md) var(--radius-md);
+            margin-top: -5px;
+            border: 1px solid var(--ui-medium);
+            border-top: none;
+        }
+
+        .sidebar-dropdown.active .sidebar-dropdown-content {
+            display: block;
+        }
+
+        .sidebar-dropdown-link {
+            display: block;
+            padding: var(--space-xs) var(--space-sm) var(--space-xs) 2.5rem;
+            color: var(--text-medium);
+            text-decoration: none;
+            font-size: 0.9rem;
+            transition: var(--transition-fast);
+        }
+
+        .sidebar-dropdown-link:hover {
+            color: var(--primary-blue);
+            background-color: var(--light-yellow);
+        }
+
+        /* Main Content */
+        .main-content {
+            margin-left: 240px;
+            margin-top: 60px;
+            padding: var(--space-xl);
+            flex: 1;
+            background-color: var(--bg-light);
+        }
+/* Client dropdown in sidebar */
+.client-dropdown {
+    margin-bottom: var(--space-md);
+    background-color: var(--ui-light);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    position: relative;
+}
+
+.client-dropdown-btn {
+    width: 100%;
+    padding: var(--space-smm) var(--space-mdd);
+    background-color: var(--ui-light);
+    color: var(--text-dark);
+    border: none;
+    border-radius: var(--radius-md);
+    text-align: left;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    transition: var(--transition-fast);
+    font-weight: 500;
+}
+
+.client-dropdown-btn:hover {
+    background-color: var(--light-blue);
+}
+
+/* Change the circle icon color to yellow */
+.client-dropdown-btn .fa-circle {
+    color: var(--accent-yellow) !important;
+    font-size: 0.6rem;
+    margin-right: var(--space-sm);
+}
+
+.client-dropdown-btn .dropdown-arrow {
+    font-size: 0.8rem;
+    transition: transform 0.3s ease;
+    margin-left: auto;
+    padding-left: var(--space-sm);
+}
+
+.client-dropdown.active .client-dropdown-btn .dropdown-arrow {
+    transform: rotate(180deg);
+}
+
+.client-dropdown-content {
+    display: none;
+    position: absolute;
+    width: 100%;
+    background-color: var(--ui-white);
+    box-shadow: var(--shadow-md);
+    border-radius: 0 0 var(--radius-md) var(--radius-md);
+    z-index: 1000;
+    max-height: 300px;
+    overflow-y: auto;
+}
+
+.client-dropdown.active .client-dropdown-content {
+    display: block;
+}
+
+.client-list-container {
+    padding: var(--space-xs) 0;
+}
+
+.client-link {
+    display: flex;
+    align-items: center;
+    padding: var(--space-sm) var(--space-md);
+    color: var(--text-medium);
+    text-decoration: none;
+    font-size: 0.9rem;
+    transition: var(--transition-fast);
+    border-bottom: 1px solid var(--ui-medium);
+}
+
+/* Change client link circle icons to yellow */
+.client-link .fa-circle {
+    color: var(--accent-yellow) !important;
+    font-size: 0.5rem;
+    margin-right: var(--space-sm);
+}
+
+.client-link:hover {
+    color: var(--primary-blue);
+    background-color: var(--light-yellow);
+}
+
+.client-link .client-icon {
+    margin-right: var(--space-sm);
+    font-size: 0.8rem;
+    color: var(--text-light);
+}
+
+.client-link:hover .client-icon {
+    color: var(--primary-blue);
+}
+
+/* Custom scrollbar styling */
+.client-dropdown-content::-webkit-scrollbar {
+    width: 8px;
+}
+
+.client-dropdown-content::-webkit-scrollbar-track {
+    background: var(--ui-light);
+}
+
+.client-dropdown-content::-webkit-scrollbar-thumb {
+    background-color: var(--ui-dark);
+    border-radius: 4px;
+}
+
+.client-dropdown-content::-webkit-scrollbar-thumb:hover {
+    background-color: var(--text-light);
+}
+
+        /* Responsive Design */
+        @media (max-width: 992px) {
+            .sidebar {
+                transform: translateX(-100%);
+                z-index: 950;
+                background-color: var(--ui-white);
+                box-shadow: 5px 0 15px rgba(0, 0, 0, 0.1);
+            }
+            
+            .sidebar.active {
+                transform: translateX(0);
+            }
+            
+            .main-content {
+                margin-left: 0;
+            }
+            
+            .menu {
+                display: none;
+                position: absolute;
+                top: 100%;
+                left: 0;
+                width: 100%;
+                background-color: var(--dark-blue);
+                flex-direction: column;
+                padding: var(--space-md);
+                box-shadow: var(--shadow-lg);
+                border-top: 1px solid rgba(255, 255, 255, 0.1);
+            }
+            
+            .menu.active {
+                display: flex;
+            }
+            
+            .menu-item {
+                width: 100%;
+            }
+            
+            .menu-link {
+                padding: var(--space-sm) 0;
+            }
+            
+            .dropdown-menu {
+                position: static;
+                width: 100%;
+                box-shadow: none;
+                border: none;
+                background-color: rgba(0, 0, 0, 0.1);
+                margin-top: var(--space-xs);
+                margin-bottom: var(--space-sm);
+                opacity: 1;
+                visibility: visible;
+                transform: none;
+                display: none;
+            }
+            
+            .menu-item:hover .dropdown-menu {
+                display: block;
+            }
+            
+            .nested-dropdown {
+                position: static;
+                width: 100%;
+                box-shadow: none;
+                border: none;
+                background-color: rgba(0, 0, 0, 0.1);
+                margin-top: var(--space-xs);
+                display: none;
+            }
+            
+            .dropdown-item:hover .nested-dropdown {
+                display: block;
+            }
+            
+            .mobile-menu-btn {
+                display: block;
+                background: none;
+                border: none;
+                font-size: 1.25rem;
+                color: var(--ui-white);
+                cursor: pointer;
+                margin-right: var(--space-md);
+            }
+            
+            .search {
+                margin-left: auto;
+            }
+            
+            .search-input {
+                width: 150px;
+            }
+            
+            .search-input:focus {
+                width: 180px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .header-title {
+                display: none;
+            }
+            
+            .search-input {
+                width: 120px;
+                padding-left: 2rem;
+            }
+            
+            .search-input:focus {
+                width: 150px;
+            }
+        }
+
+        /* Utility Classes */
+        .hidden {
+            display: none;
+        }
+
+        .mobile-menu-btn {
+            display: none;
+            background: none;
+            border: none;
+            font-size: 1.25rem;
+            color: var(--ui-white);
+            cursor: pointer;
+        }
+
+        /* Highlight active menu item */
+        .active-link {
+            color: var(--accent-yellow) !important;
+            background-color: rgba(255, 255, 255, 0.1) !important;
+        }
+
+        .active-link i {
+            color: var(--accent-yellow) !important;
+        }
+
+        /* Animation for sidebar links */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateX(-10px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .sidebar-link {
+            animation: fadeIn 0.3s ease forwards;
+        }
+
+        /* Loading animation */
+        .loading-spinner {
+            display: inline-block;
+            width: 1rem;
+            height: 1rem;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: var(--ui-white);
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <!-- Header Section -->
+    <header>
+        <div class="navbar">
+            <div class="logo-container">
+                <button class="mobile-menu-btn" id="mobileMenuBtn">
+                    <i class="fas fa-bars"></i>
+                </button>
+                <div class="logo">
+                    <a href="#"><img src="{% static 'app2/images/new_logo.png' %}" alt="Logo"></a>
+                </div>
+                <h1 class="header-title">KOmatrix SpecView</h1>
+            </div>
+
+            <nav class="main-nav">
+                <button class="mobile-menu-btn" id="mobileNavBtn">
+                    <i class="fas fa-ellipsis-v"></i>
+                </button>
+                
+                <ul class="menu" id="mainMenu">
+                    <li class="menu-item">
+                        <a href="#" class="menu-link">File</a>
+                        <ul class="dropdown-menu">
+                            <li><a href="{% url 'blank_page' %}" class="dropdown-link">New</a></li>
+                            <li><a href="#" class="dropdown-link">Save</a></li>
+                            <li><a href="#" class="dropdown-link">Save As</a></li>
+                            <li><a href="#" class="dropdown-link">Create New Template</a></li>
+                            <li><a href="#" class="dropdown-link">Create New Cover Sheet</a></li>
+                        </ul>
+                    </li>
+
+                    <li class="menu-item">
+                        <a href="#" class="menu-link">Edit</a>
+                        <ul class="dropdown-menu">
+                            <li><a href="#" class="dropdown-link">Material Dimension</a></li>
+                            <li><a href="#" class="dropdown-link">Dimension Override</a></li>
+                            <li><a href="{% url 'general_catalog_list' %}" class="dropdown-link">General Catalog</a></li>
+                            <li><a href="{% url 'cutsheet_list1' %}" class="dropdown-link">Cutsheet Catalog</a></li>
+                            <li><a href="#" class="dropdown-link">Rendering</a></li>
+                            <li><a href="#" class="dropdown-link">Zoom In</a></li>
+                            <li><a href="#" class="dropdown-link">Zoom Out</a></li>
+                        </ul>
+                    </li>
+
+                    <li class="menu-item">
+                        <a href="#" class="menu-link">View</a>
+                        <ul class="dropdown-menu">
+                            <li class="dropdown-item">
+                                <a href="#" class="dropdown-link">Split Screen</a>
+                                <ul class="nested-dropdown">
+                                    <li><a href="{% url 'v1' %}" class="dropdown-link">3D With Assembly & Structure List</a></li>
+                                    <li><a href="{% url 'v3' %}" class="dropdown-link">Assembly & Structure List With Assembly Breakdown</a></li>
+                                    <li><a href="{% url 'v4' %}" class="dropdown-link">Assembly & Structure List with Total BOM</a></li>
+                                    <li><a href="{% url 'v5' %}" class="dropdown-link">Assembly Breakdown With Total BOM</a></li>
+                                    <li><a href="{% url 'v6' %}" class="dropdown-link">Assembly Breakdown With Numerals</a></li>
+                                    <li><a href="{% url 'v7' %}" class="dropdown-link">Total BOM With Numerals</a></li>
+                                    <li><a href="{% url 'v8' %}" class="dropdown-link">Assembly & Structure List With Numerals</a></li>
+                                </ul>
+                            </li>
+                        </ul>
+                    </li>
+
+                    <li class="menu-item">
+                        <a href="#" class="menu-link">Import</a>
+                        <ul class="dropdown-menu">
+                            <li class="dropdown-item">
+                                <a href="#" class="dropdown-link">Hardware</a>
+                                <ul class="nested-dropdown">
+                                    <li><a href="{% url 'hardware_list' %}" class="dropdown-link">Via Cutsheet</a></li>
+                                    <li><a href="{% url 'upload_hardware' %}" class="dropdown-link">Via File Upload</a></li>
+                                </ul>
+                            </li>
+                            <li class="dropdown-item">
+                                <a href="#" class="dropdown-link">Assembly</a>
+                                <ul class="nested-dropdown">
+                                    <li><a href="{% url 'assembly_list' %}" class="dropdown-link">Via Utility/Client Standard</a></li>
+                                    <li><a href="{% url 'upload_assembly' %}" class="dropdown-link">Via File Upload</a></li>
+                                </ul>
+                            </li>
+                            <li><a href="{% url 'coversheet_list' %}" class="dropdown-link">Coversheet</a></li>
+                        </ul>
+                    </li>
+
+                    <li class="menu-item">
+                        <a href="#" class="menu-link">Tabs</a>
+                        <ul class="dropdown-menu">
+                            <li><a href="{% url 'get_material' %}" class="dropdown-link">Assembly & Structure List</a></li>
+                            <li><a href="{% url 'tab2' %}" class="dropdown-link">Assembly Breakdown</a></li>
+                            <li><a href="{% url 'tab3' %}" class="dropdown-link">Total BOM</a></li>
+                            <li><a href="{% url 'tab4' %}" class="dropdown-link">Numerals</a></li>
+                            <li><a href="{% url 'tab5' %}" class="dropdown-link">Removals</a></li>
+                            <li><a href="{% url 'tab6' %}" class="dropdown-link">Catalog</a></li>
+                            {% comment %} <li><a href="{% url 'upload_cutsheet' %}" class="dropdown-link">Cutsheet Database</a></li> {% endcomment %}
+                        </ul>
+                    </li>
+
+                    <li class="menu-item">
+                        <a href="#" class="menu-link">Create</a>
+                        <ul class="dropdown-menu">
+                            <li><a href="{% url 'c1' %}" class="dropdown-link">Assembly</a></li>
+                            <li class="dropdown-item">
+                                <a href="#" class="dropdown-link">Hardware</a>
+                                <ul class="nested-dropdown">
+                                    <li><a href="{% url 'c2' %}" class="dropdown-link">From Existing</a></li>
+                                    <li><a href="{% url 'hardware_form' %}" class="dropdown-link">New</a></li>
+                                </ul>
+                            </li>
+                        </ul>
+                    </li>
+
+                    <li class="menu-item">
+                        <a href="#" class="menu-link">Analyze</a>
+                        <ul class="dropdown-menu">
+                            <li><a href="{% url 'a1' %}" class="dropdown-link">Fit Check</a></li>
+                            <li><a href="{% url 'a2' %}" class="dropdown-link">Part Swap Check</a></li>
+                            <li><a href="{% url 'a3' %}" class="dropdown-link">Basic Strength Check</a></li>
+                            {% comment %} <li><a href="{% url 'a5' %}" class="dropdown-link">In-Depth Strength Check</a></li> {% endcomment %}
+                        </ul>
+                    </li>
+
+                    <li class="menu-item">
+                        <a href="#" class="menu-link">Settings</a>
+                        <ul class="dropdown-menu">
+                            <!-- Settings dropdown items would go here -->
+                        </ul>
+                    </li>
+                </ul>
+
+                <div class="search">
+                    <i class="fas fa-search search-icon"></i>
+                    <input type="text" class="search-input" placeholder="Search..." id="searchInput">
+                </div>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Sidebar Section -->
+    <aside class="sidebar" id="sidebar">
+        <button class="sidebar-btn" id="newBtn">
+            <i class="fas fa-plus"></i> New
+        </button>
+
+        <a href="{% url 'companies' %}?company_name={{ company_name }}" class="sidebar-link">
+            <i class="fas fa-building"></i> Client Management
+        </a>
+
+       {% if company_names %}
+        <div class="client-dropdown" id="clientDropdown">
+            <button class="client-dropdown-btn">
+                <i class="fas fa-circle"></i> {{ company_name }}
+                <i class="fas fa-chevron-down dropdown-arrow"></i>
+            </button>
+            <div class="client-dropdown-content">
+                <div class="client-list-container">
+                    {% for name in company_names %}
+                        <a href="{% url 'companies' %}?company_name={{ name.0 }}" class="client-link">
+                            <i class="fas fa-building client-icon"></i> {{ name.1 }}
+                        </a>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <a href="{% url 'home' %}" class="sidebar-link">
+            <i class="fas fa-home"></i> Home
+        </a>
+
+        <a href="#" class="sidebar-link">
+            <i class="fas fa-info-circle"></i> About
+        </a>
+
+        <a href="#" class="sidebar-link">
+            <i class="fas fa-envelope"></i> Contact Us
+        </a>
+
+        <a href="#" class="sidebar-link">
+            <i class="fas fa-question-circle"></i> Help
+        </a>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        {% block content %}
+        <!-- Your page content will go here -->
+         {% endblock %}
+    </main>
+    {% block extra_js %}{% endblock %}
+
+    <script>
+        // Mobile menu toggle
+        document.getElementById('mobileMenuBtn').addEventListener('click', function() {
+        document.getElementById('sidebar').classList.toggle('active');
+    });
+
+    // Mobile nav toggle
+    document.getElementById('mobileNavBtn').addEventListener('click', function() {
+        document.getElementById('mainMenu').classList.toggle('active');
+    });
+
+    // Client dropdown toggle
+    if (document.getElementById('clientDropdown')) {
+        document.getElementById('clientDropdown').addEventListener('click', function() {
+            this.classList.toggle('active');
+        });
+    }
+
+    // New button dropdown functionality
+    document.getElementById('newBtn').addEventListener('click', function() {
+        window.location.href = "{% url 'blank_page' %}";
+    });
+
+    // Highlight active menu item based on current URL
+    document.addEventListener('DOMContentLoaded', function() {
+        const currentPath = window.location.pathname;
+        const menuLinks = document.querySelectorAll('.menu-link, .dropdown-link, .sidebar-link, .client-link');
+        
+        menuLinks.forEach(link => {
+            if (link.getAttribute('href') === currentPath) {
+                link.classList.add('active-link');
+                
+                // Expand parent dropdowns if this is a dropdown item
+                let parent = link.closest('.dropdown-menu');
+                while (parent) {
+                    const menuItem = parent.closest('.menu-item');
+                    if (menuItem) {
+                        const menuLink = menuItem.querySelector('.menu-link');
+                        if (menuLink) {
+                            menuLink.classList.add('active-link');
+                        }
+                    }
+                    parent = parent.parentElement.closest('.dropdown-menu');
+                }
+                
+                // Expand client dropdown if needed
+                if (link.classList.contains('client-link')) {
+                    const clientDropdown = document.getElementById('clientDropdown');
+                    if (clientDropdown) {
+                        clientDropdown.classList.add('active');
+                    }
+                }
+            }
+        });
+    });
+
+        // Smooth scrolling for sidebar links
+        document.querySelectorAll('.sidebar-link').forEach(link => {
+            link.addEventListener('click', function(e) {
+                // Remove active class from all links
+                document.querySelectorAll('.sidebar-link').forEach(item => {
+                    item.classList.remove('active-link');
+                });
+                
+                // Add active class to clicked link
+                this.classList.add('active-link');
+            });
+        });
+    </script>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const searchInput = document.getElementById('searchInput');
+    const searchIcon = document.querySelector('.search-icon');
+    
+    // Debounce function to limit search frequency
+    function debounce(func, wait) {
+        let timeout;
+        return function() {
+            const context = this, args = arguments;
+            clearTimeout(timeout);
+            timeout = setTimeout(() => {
+                func.apply(context, args);
+            }, wait);
+        };
+    }
+    
+    // Function to search and highlight only matching text
+    function searchCurrentPage(term) {
+        // Remove all previous highlights
+        removeHighlights();
+        
+        if (!term.trim()) return;
+        
+        // Get only the main content area (exclude header and sidebar)
+        const mainContent = document.querySelector('.main-content');
+        
+        // Create a regular expression for case-insensitive matching
+        const regex = new RegExp(term, 'gi');
+        
+        // Walk through all text nodes in main content
+        const walker = document.createTreeWalker(
+            mainContent,
+            NodeFilter.SHOW_TEXT,
+            null,
+            false
+        );
+        
+        let node;
+        let found = false;
+        
+        while (node = walker.nextNode()) {
+            // Skip empty nodes or nodes in script/style elements
+            if (!node.nodeValue.trim() || 
+                node.parentNode.tagName === 'SCRIPT' || 
+                node.parentNode.tagName === 'STYLE') {
+                continue;
+            }
+            
+            const matches = node.nodeValue.match(regex);
+            if (matches) {
+                const span = document.createElement('span');
+                span.className = 'search-highlight';
+                
+                // Replace each match with a highlighted span
+                const newText = node.nodeValue.replace(regex, match => 
+                    `<span class="search-highlight">${match}</span>`
+                );
+                
+                // Create a temporary element to parse the HTML
+                const temp = document.createElement('div');
+                temp.innerHTML = newText;
+                
+                // Replace the text node with the new content
+                const parent = node.parentNode;
+                while (temp.firstChild) {
+                    parent.insertBefore(temp.firstChild, node);
+                }
+                parent.removeChild(node);
+                
+                if (!found) {
+                    // Scroll to first match
+                    const firstHighlight = document.querySelector('.search-highlight');
+                    if (firstHighlight) {
+                        firstHighlight.scrollIntoView({
+                            behavior: 'smooth',
+                            block: 'center',
+                            inline: 'nearest'
+                        });
+                        found = true;
+                    }
+                }
+            }
+        }
+        
+        if (!found && term.length > 0) {
+            showNoResultsMessage(term);
+        }
+    }
+    
+    // Remove all highlights and restore original text
+    function removeHighlights() {
+        const highlights = document.querySelectorAll('.search-highlight');
+        highlights.forEach(highlight => {
+            const parent = highlight.parentNode;
+            parent.replaceChild(
+                document.createTextNode(highlight.textContent),
+                highlight
+            );
+            // Normalize to merge adjacent text nodes
+            parent.normalize();
+        });
+        
+        // Remove any existing "no results" message
+        const existingMessage = document.getElementById('search-no-results');
+        if (existingMessage) existingMessage.remove();
+    }
+    
+    // Show temporary "no results" message
+    function showNoResultsMessage(term) {
+        const message = document.createElement('div');
+        message.id = 'search-no-results';
+        message.textContent = `No results found for "${term}"`;
+        message.style.position = 'fixed';
+        message.style.bottom = '20px';
+        message.style.right = '20px';
+        message.style.backgroundColor = 'var(--error)';
+        message.style.color = 'white';
+        message.style.padding = '10px 20px';
+        message.style.borderRadius = 'var(--radius-md)';
+        message.style.boxShadow = 'var(--shadow-md)';
+        message.style.zIndex = '2000';
+        message.style.animation = 'fadeIn 0.3s ease';
+        
+        document.body.appendChild(message);
+        
+        // Remove message after 3 seconds
+        setTimeout(() => {
+            message.style.animation = 'fadeOut 0.3s ease';
+            setTimeout(() => message.remove(), 300);
+        }, 3000);
+    }
+    
+    // Add styles for highlighting
+    const style = document.createElement('style');
+    style.textContent = `
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        @keyframes fadeOut {
+            from { opacity: 1; }
+            to { opacity: 0; }
+        }
+        .search-highlight {
+            background-color: rgba(255, 193, 7, 0.5);
+            border-radius: 2px;
+            padding: 0 2px;
+            color: #000;
+        }
+    `;
+    document.head.appendChild(style);
+    
+    // Event listener with debounce
+    searchInput.addEventListener('input', debounce(function(e) {
+        const term = e.target.value.trim();
+        searchCurrentPage(term);
+        
+        // Optional: If you want to also search server-side:
+        if (term.length > 2) {
+            fetch('/search/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                    'X-CSRFToken': '{{ csrf_token }}',
+                },
+                body: `search_term=${encodeURIComponent(term)}`
+            })
+            .then(response => response.json())
+            .then(data => {
+                console.log('Server results:', data.results);
+                // Handle server results if needed
+            });
+        }
+    }, 300));
+    
+    // Click on search icon to focus input
+    searchIcon.addEventListener('click', function() {
+        searchInput.focus();
+    });
+    
+    // Clear search when clicking Escape
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            searchInput.value = '';
+            removeHighlights();
+        }
+    });
+});
+</script>
+
+</body>
+</html>

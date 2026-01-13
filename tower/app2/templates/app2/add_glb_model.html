@@ -1,0 +1,293 @@
+{% extends "app2/base.html" %}
+{% load static %}
+
+{% block title %}Add Model - Material Matrix Viewer{% endblock %}
+
+{% block extra_css %}
+<style>
+    .container-wrapper {
+        display: flex;
+        justify-content: center;
+        align-items: flex-start;
+        min-height: calc(100vh - 100px);
+        padding: 20px;
+        margin-top:-50px;
+    }
+    
+    .form {
+        width: 100%;
+        max-width: 600px;
+        background: white;
+        padding: 30px;
+        border-radius: 12px;
+        box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+        margin: 40px 0;
+    }
+    
+    h2 {
+        color: #2c3e50;
+        margin-bottom: 25px;
+        padding-bottom: 15px;
+        border-bottom: 2px solid #f1f1f1;
+        font-weight: 600;
+        text-align: center;
+    }
+    
+    .form-group {
+        margin-bottom: 25px;
+        position: relative;
+    }
+    
+    .form-group label {
+        display: block;
+        margin-bottom: 8px;
+        font-weight: 600;
+        color: #34495e;
+        font-size: 16px;
+    }
+    
+    .form-control {
+        width: 100%;
+        padding: 12px 15px;
+        border: 2px solid #e1e5eb;
+        border-radius: 8px;
+        font-size: 16px;
+        transition: all 0.3s ease;
+        background-color: #f9fafc;
+    }
+    
+    .form-control:focus {
+        outline: none;
+        border-color: #4a90e2;
+        background-color: #fff;
+        box-shadow: 0 0 0 3px rgba(74, 144, 226, 0.2);
+    }
+    
+    .form-control-file {
+        padding: 10px;
+        background: #f9fafc;
+        border: 2px dashed #e1e5eb;
+        border-radius: 8px;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+    
+    .form-control-file:hover {
+        border-color: #4a90e2;
+        background-color: #f1f7ff;
+    }
+    
+    .form-control-file:focus {
+        outline: none;
+        border-style: solid;
+        border-color: #4a90e2;
+        box-shadow: 0 0 0 3px rgba(74, 144, 226, 0.2);
+    }
+    
+    .btn-container {
+        display: flex;
+        gap: 15px;
+        margin-top: 30px;
+        flex-wrap: wrap;
+    }
+    
+    .submit-btn {
+        padding: 14px 30px;
+        background: linear-gradient(to right, #195cb3ff, #1252a7);
+        color: white;
+        border: none;
+        border-radius: 8px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        flex: 1;
+        min-width: 140px;
+        box-shadow: 0 4px 6px rgba(33, 93, 196, 0.2);
+    }
+    
+    .submit-btn:hover {
+        background: linear-gradient(to right, #1e6aceff, #255ba1ff);
+        transform: translateY(-2px);
+        box-shadow: 0 6px 12px rgba(32, 83, 193, 0.3);
+    }
+    
+    .submit-btn:active {
+        transform: translateY(0);
+    }
+    
+    .cancel-btn {
+        padding: 14px 30px;
+        background: #6c757d;
+        color: white;
+        text-decoration: none;
+        border-radius: 8px;
+        font-weight: 600;
+        text-align: center;
+        transition: all 0.3s ease;
+        flex: 1;
+        min-width: 140px;
+        box-shadow: 0 4px 6px rgba(108, 117, 125, 0.2);
+    }
+    
+    .cancel-btn:hover {
+        background: #5a6268;
+        color: white;
+        transform: translateY(-2px);
+        box-shadow: 0 6px 12px rgba(108, 117, 125, 0.3);
+    }
+    
+    .form-hint {
+        display: block;
+        margin-top: 6px;
+        font-size: 13px;
+        color: #6c757d;
+    }
+    
+    /* Custom unit input styling */
+    #custom-unit-container {
+        display: none;
+        margin-top: 10px;
+        animation: fadeIn 0.3s ease;
+    }
+    
+    /* Responsive adjustments */
+    @media (max-width: 768px) {
+        .container-wrapper {
+            padding: 15px;
+            align-items: center;
+        }
+        
+        .form {
+            padding: 25px 20px;
+            margin: 20px 0;
+        }
+        
+        .btn-container {
+            flex-direction: column;
+        }
+        
+        .submit-btn, .cancel-btn {
+            width: 100%;
+            margin-bottom: 10px;
+        }
+    }
+    
+    @media (max-width: 480px) {
+        h2 {
+            font-size: 22px;
+        }
+        
+        .form-control {
+            padding: 10px 12px;
+            font-size: 15px;
+        }
+        
+        .submit-btn, .cancel-btn {
+            padding: 12px 20px;
+        }
+    }
+    
+    /* Focus styles for accessibility */
+    .submit-btn:focus, .cancel-btn:focus {
+        outline: 2px solid #4a90e2;
+        outline-offset: 2px;
+    }
+    
+    /* Animation for form elements */
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    
+    .form-group {
+        animation: fadeIn 0.4s ease forwards;
+    }
+    
+    .form-group:nth-child(1) { animation-delay: 0.1s; }
+    .form-group:nth-child(2) { animation-delay: 0.2s; }
+    .form-group:nth-child(3) { animation-delay: 0.3s; }
+    .form-group:nth-child(4) { animation-delay: 0.4s; }
+    .form-group:nth-child(5) { animation-delay: 0.5s; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-wrapper">
+    <div class="form">
+        <h2>Add Part</h2>
+        
+        <form method="post" enctype="multipart/form-data" id="model-form">
+            {% csrf_token %}
+            
+            <div class="form-group">
+                <label for="name">Part Name</label>
+                <input type="text" id="name" name="name" required class="form-control" placeholder="Enter a descriptive name">
+            </div>
+            
+            <div class="form-group">
+                <label for="glb_file">GLB File (Optional)</label>
+                <input type="file" id="glb_file" name="glb_file" accept=".glb" class="form-control form-control-file">
+            </div>
+            
+            <div class="form-group">
+                <label for="strength">Strength</label>
+                <input type="number" id="strength" name="strength" step="0.01" value="0.0" class="form-control" placeholder="0.00">
+            </div>
+            
+            <div class="form-group">
+                <label for="unit">Unit</label>
+                <select id="unit" name="unit" class="form-control">
+                    {% for value, label in units %}
+                        <option value="{{ value }}">{{ label }}</option>
+                    {% endfor %}
+                </select>
+                
+                <div id="custom-unit-container">
+                    <label for="custom_unit" style="margin-top: 15px;">Custom Unit Name</label>
+                    <input type="text" id="custom_unit" name="custom_unit" class="form-control" placeholder="Enter your custom unit">
+                </div>
+            </div>
+            
+            <div class="btn-container">
+                <button type="submit" class="submit-btn">Add Part</button>
+                <a href="{% url 'a1' %}" class="cancel-btn">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const unitSelect = document.getElementById('unit');
+        const customUnitContainer = document.getElementById('custom-unit-container');
+        const customUnitInput = document.getElementById('custom_unit');
+        
+        // Function to toggle custom unit input visibility
+        function toggleCustomUnitInput() {
+            if (unitSelect.value === 'CUSTOM') {
+                customUnitContainer.style.display = 'block';
+                customUnitInput.setAttribute('required', 'required');
+            } else {
+                customUnitContainer.style.display = 'none';
+                customUnitInput.removeAttribute('required');
+            }
+        }
+        
+        // Initial check
+        toggleCustomUnitInput();
+        
+        // Add event listener for unit selection change
+        unitSelect.addEventListener('change', toggleCustomUnitInput);
+        
+        // Form validation
+        document.getElementById('model-form').addEventListener('submit', function(e) {
+            if (unitSelect.value === 'CUSTOM' && !customUnitInput.value.trim()) {
+                e.preventDefault();
+                alert('Please enter a custom unit name.');
+                customUnitInput.focus();
+            }
+        });
+    });
+</script>
+{% endblock %}

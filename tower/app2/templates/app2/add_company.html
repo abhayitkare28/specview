@@ -1,0 +1,204 @@
+{% extends "app2/base.html" %}
+{% load static %}  <!-- Load static here too for good measure -->
+
+{% block title %}Home - Material Matrix Viewer{% endblock %}
+
+{% block extra_css %}
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+       
+
+       .content {
+        margin-left: 20px; /* Match sidebar width */
+        padding: var(--space-xl);
+        min-height: calc(100vh - 60px); /* Account for header */
+        transition: var(--transition-normal);
+    }
+
+    /* Form Container */
+    .form-container {
+        max-width: 500px;
+        background: var(--ui-white);
+        padding: var(--space-xl);
+        box-shadow: var(--shadow-md);
+        border-radius: var(--radius-lg);
+        margin: 0 auto;
+        text-align: left;
+        border: 1px solid var(--ui-medium);
+    }
+
+    .form-container h2 {
+        margin-bottom: var(--space-lg);
+        text-align: center;
+        color: var(--dark-blue);
+    }
+
+    /* Form Elements */
+    .form-group {
+        margin-bottom: var(--space-md);
+    }
+
+    label {
+        display: block;
+        margin-bottom: var(--space-xs);
+        font-weight: 500;
+        color: var(--text-medium);
+    }
+
+    input, select, textarea {
+        width: 100%;
+        padding: var(--space-sm);
+        border: 1px solid var(--ui-medium);
+        border-radius: var(--radius-sm);
+        font-size: 0.95rem;
+        transition: var(--transition-fast);
+    }
+
+    input:focus, select:focus, textarea:focus {
+        outline: none;
+        border-color: var(--primary-blue);
+        box-shadow: 0 0 0 2px rgba(84, 130, 195, 0.2);
+    }
+
+    /* Submit Button */
+    .submit-btn {
+        width: 100%;
+        background: linear-gradient(to right, var(--middle-blue) 0%, var(--dark-blue) 100%);
+        color: var(--ui-white);
+        padding: var(--space-md);
+        font-size: 1rem;
+        font-weight: 500;
+        border: none;
+        border-radius: var(--radius-md);
+        margin-top: var(--space-lg);
+        cursor: pointer;
+        transition: var(--transition-normal);
+        box-shadow: var(--shadow-sm);
+    }
+
+    .submit-btn:hover {
+        background: linear-gradient(to right, var(--dark-blue) 0%, #0c2d5a 100%);
+        transform: translateY(-1px);
+        box-shadow: var(--shadow-md);
+    }
+
+    /* Responsive Adjustments */
+    @media (max-width: 992px) {
+        .content {
+            margin-left: 0;
+            padding: var(--space-lg);
+        }
+
+        .form-container {
+            padding: var(--space-lg);
+        }
+    }
+
+    @media (max-width: 768px) {
+        .content {
+            padding: var(--space-md);
+        }
+
+        .form-container {
+            padding: var(--space-md);
+            max-width: 100%;
+            box-shadow: none;
+            border: none;
+        }
+
+        .submit-btn {
+            padding: var(--space-md) var(--space-sm);
+        }
+    }
+        
+    </style>
+
+{% endblock %}
+
+{% block content %}
+<div class="content">
+    <div class="form-container">
+        <h2>{% if form.instance.pk %}Update Company{% else %}Add Client{% endif %}</h2>
+        <form method="post">
+            {% csrf_token %}
+            <div class="form-group">
+                <label for="{{ form.name.id_for_label }}">Client Name:</label>
+                {{ form.name }}
+            </div>
+            <button type="submit" class="submit-btn">Save</button>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+
+
+    <script>
+        // Helper function to handle file selection and image display
+        function handleFileSelection(event) {
+            const files = event.target.files;
+            if (files.length > 0) {
+                const imageContainer = document.createElement('div');
+                for (let file of files) {
+                    const imgElement = document.createElement('img');
+                    imgElement.src = URL.createObjectURL(file);  
+                    imgElement.style.width = '100px';  
+                    imageContainer.appendChild(imgElement);
+                }
+                document.body.appendChild(imageContainer);  
+            } else {
+                alert('No files selected!');
+            }
+        }
+    
+        // Assign click listeners to each menu item
+        document.getElementById('via-cutsheet').addEventListener('click', function(event) {
+            event.preventDefault();
+            document.getElementById('fileInput').click();
+        });
+    
+        document.getElementById('via-excel-dimensions').addEventListener('click', function(event) {
+            event.preventDefault();
+            document.getElementById('fileInput').click();
+        });
+    
+        document.getElementById('via-utility-client-standard').addEventListener('click', function(event) {
+            event.preventDefault();
+            document.getElementById('fileInput').click();
+        });
+    
+        document.getElementById('via-excel-dimensions-assembly').addEventListener('click', function(event) {
+            event.preventDefault();
+            document.getElementById('fileInput').click();
+        });
+    
+        // Handle file input change event
+        document.getElementById('fileInput').addEventListener('change', handleFileSelection);
+    </script>
+
+
+    <script>
+document.addEventListener('DOMContentLoaded', function() {
+    const companyForm = document.getElementById('companyForm');
+    const nameInput = document.querySelector('input[name="name"]');
+    
+    nameInput.addEventListener('input', function(e) {
+        // Remove any special characters except letters, spaces, hyphens, and periods
+        this.value = this.value.replace(/[^a-zA-Z\s\-\.]/g, '');
+    });
+    
+    companyForm.addEventListener('submit', function(e) {
+        const nameValue = nameInput.value.trim();
+        const validPattern = /^[a-zA-Z\s\-\.]+$/;
+        
+        if (!validPattern.test(nameValue)) {
+            e.preventDefault();
+            alert('Client name can only contain letters, spaces, hyphens, and periods.');
+            nameInput.focus();
+        }
+    });
+});
+</script>
+{% endblock %}

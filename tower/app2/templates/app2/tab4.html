@@ -1,0 +1,161 @@
+{% extends "app2/base.html" %}
+{% load static %}  <!-- Load static here too for good measure -->
+
+{% block title %}Home - Material Matrix Viewer{% endblock %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+       
+
+        
+        .container-wrapper {
+            display: flex;
+            justify-content: flex-start;
+            padding: 1px;
+            margin-top: -25px;
+            margin-left: 2px;
+            margin-bottom:100px;
+            margin-right:2px;
+        }
+
+        .content-container {
+            background-color: white;
+            border-radius: 5px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            padding: 10px;
+            margin-top: 20px;
+            position: relative;
+        }
+
+        .container-header {
+            background-color: #f4c948ff;
+            color: black;
+            font-weight: bold;
+            padding: 10px;
+            border-radius: 5px 5px 0 0;
+            margin: -10px -10px 10px -10px;
+        }
+        
+        .total-value {
+            font-weight: bold;
+            font-size: 16px;
+            padding: 5px;
+            color: black;
+        }
+        
+        .material-order-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        .material-order-table th, .material-order-table td {
+            border: 1px solid #ccc;
+            padding: 10px;
+            text-align: center;
+        }
+        
+        .material-order-table th {
+            background-color: #f5f5f5;
+        }
+        
+        .material-order-table td strong {
+            font-weight: bold;
+            display: block; /* Ensure # of Str and Str Numbers appear in separate lines */
+        }
+        
+    
+    </style>
+
+{% endblock %}
+
+{% block content %}
+
+    <div class="container-wrapper">
+        <div class="content-container">
+            <div class="container-header">Str No. Count</div>
+    
+            <table class="material-order-table">
+                <thead>
+                    <tr>
+                        <th colspan="2">Individual Str. Numeral Count</th>
+                        {% for i in numeral_range %}
+                            <th>{{ i }}</th>
+                        {% endfor %}
+                    </tr>
+                    <tr>
+                        <th># of Str</th>
+                        <th>Str Numbers</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in table_data %}
+                        <tr>
+                            <td>{{ row.index }}</td>
+                            <td>{{ row.str_number }}</td>
+                            {% for column in row.row_data %}
+                                <td>{{ column }}</td>
+                            {% endfor %}
+                        </tr>
+                    {% endfor %}
+                    <!-- Add the totals row here -->
+                    <tr>
+                        <td colspan="2">Total</td>
+                        {% for total in numeral_totals %}
+                            <td>{{ total }}</td>
+                        {% endfor %}
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    {% endblock %}
+
+{% block extra_js %}
+
+    <script>
+        // Helper function to handle file selection and image display
+        function handleFileSelection(event) {
+            const files = event.target.files;
+            if (files.length > 0) {
+                const imageContainer = document.createElement('div');
+                for (let file of files) {
+                    const imgElement = document.createElement('img');
+                    imgElement.src = URL.createObjectURL(file);  
+                    imgElement.style.width = '100px';  
+                    imageContainer.appendChild(imgElement);
+                }
+                document.body.appendChild(imageContainer);  
+            } else {
+                alert('No files selected!');
+            }
+        }
+    
+        // Assign click listeners to each menu item
+        document.getElementById('via-cutsheet').addEventListener('click', function(event) {
+            event.preventDefault();
+            document.getElementById('fileInput').click();
+        });
+    
+        document.getElementById('via-excel-dimensions').addEventListener('click', function(event) {
+            event.preventDefault();
+            document.getElementById('fileInput').click();
+        });
+    
+        document.getElementById('via-utility-client-standard').addEventListener('click', function(event) {
+            event.preventDefault();
+            document.getElementById('fileInput').click();
+        });
+    
+        document.getElementById('via-excel-dimensions-assembly').addEventListener('click', function(event) {
+            event.preventDefault();
+            document.getElementById('fileInput').click();
+        });
+    
+        // Handle file input change event
+        document.getElementById('fileInput').addEventListener('change', handleFileSelection);
+    </script>
+
+{% endblock %}

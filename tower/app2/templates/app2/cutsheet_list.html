@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Cutsheet List</title>
+</head>
+<body>
+    <h2>Uploaded Cutsheets</h2>
+    <ul>
+        {% for cutsheet in cutsheets %}
+            <li>
+                <a href="{{ cutsheet.file.url }}" target="_blank">{{ cutsheet.name }}</a>
+            </li>
+        {% endfor %}
+    </ul>
+    <a href="{% url 'upload_cutsheet' %}">Upload a New Cutsheet</a>
+</body>
+</html>

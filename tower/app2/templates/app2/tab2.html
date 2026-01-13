@@ -1,0 +1,281 @@
+
+{% extends "app2/base.html" %}
+{% load static %}  <!-- Load static here too for good measure -->
+
+{% block title %}Home - Material Matrix Viewer{% endblock %}
+
+{% block extra_css %}
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        
+         .container-wrapper {
+            display: flex;
+            justify-content: flex-start;
+            padding: 1px;
+            margin-top: -25px;
+            margin-left: 2px;
+            margin-bottom: 100px;
+            margin-right: 2px;
+        }
+
+        .content-container {
+            background-color: white;
+            border-radius: 5px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            padding: 10px;
+            margin-top: 20px;
+            position: relative;
+            overflow-x: auto;   /* scroll when too wide */
+        }
+
+        .container-header {
+            background-color: #f4c948ff;
+            color: black;
+            font-weight: bold;
+            padding: 10px;
+            border-radius: 5px 5px 0 0;
+            margin: -10px -10px 10px -10px;
+        }
+        
+        .total-value {
+            font-weight: bold;
+            font-size: 16px;
+            padding: 5px;
+            color: black;
+        }
+        
+        .material-order-table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: auto;
+        }
+
+        
+        .material-order-table th,
+        .material-order-table td {
+            border: 1px solid #ccc;
+            padding: 6px 1px;
+            text-align: center;
+            white-space: normal; /* ✅ allows text wrapping */
+            max-width: 300px;    /* optional: restrict very wide columns */
+        }
+        
+        .material-order-table th {
+            background-color: #f5f5f5;
+            position: sticky;
+            top: 0;
+            z-index: 2;
+            font-weight: bold;
+        }
+        
+       
+        .add-assembly-btn {
+            display: inline-block; /* Ensures proper alignment and spacing */
+            margin-right: auto; /* Push button to the left if needed */
+            padding: 3px 10px; /* Add more padding for better button size */
+            background-color: #007bff; /* Keep the blue background color */
+            color: white; /* White text for contrast */
+            border: none; /* Remove default borders */
+            cursor: pointer; /* Pointer cursor on hover */
+            border-radius: 12px; /* Rounded corners */
+            font-size: 14px; /* Slightly increase the font size */
+            font-weight: bold; /* Make the text bold */
+            text-align: center; /* Center align text inside the button */
+            text-decoration: none; /* Remove text underline */
+            transition: background-color 0.3s, transform 0.2s ease; /* Add hover effect transitions */
+        }
+        
+        /* Add hover and focus effects */
+        .add-assembly-btn:hover {
+            background-color: #0056b3; /* Darker blue on hover */
+            transform: scale(1.05); /* Slight zoom effect */
+        }
+        
+        .add-assembly-btn:active {
+            background-color: #003f7f; /* Even darker blue on click */
+            transform: scale(0.95); /* Button "pressed" effect */
+        }
+        
+        .button-container {
+            display: flex;
+            gap: 10px; /* Space between buttons */
+        }
+        
+        .highlight {
+            background-color: yellow !important;
+        }
+        
+       
+        
+    </style>
+
+{% endblock %}
+
+{% block content %}
+
+
+    <div class="container-wrapper">
+        <div class="content-container">
+            <div class="container-header">Assemblies Breakdown</div>
+    
+            <table class="material-order-table">
+                <thead>
+                    <tr>
+                        <th>Assembly ID</th>
+                        <th>Assembly Category</th>
+                        <th>Drawing Number</th>
+                        <th>Type Description</th>
+                        <th>Part Number</th>
+                        <th>Part Description</th>
+                        <th>Count</th>
+                        <th>Item</th>
+                        <th>Unit</th>
+                        <th>QTY</th>
+                        <th>No Of Assemblies</th>
+                        <th>Assembly Total</th>
+                        <th>Cutsheet</th>
+                        <th>Action</th>             
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for assembly in assemblies %}
+                        {% if assembly.parts.all %}
+                            {% for assembly_part in assembly.parts.all %}
+                            <tr data-id="{{ assembly.assembly_idd }}" 
+                                class="{% if highlighted_id == assembly.assembly_idd|stringformat:'s' %}highlight{% endif %}">
+                                
+                                {% if forloop.first %} 
+                                    <td rowspan="{{ assembly.parts.count }}">{{ assembly.assembly_idd }}</td>
+                                    <td rowspan="{{ assembly.parts.count }}">{{ assembly.assembly_category }}</td>
+                                    <td rowspan="{{ assembly.parts.count }}">{{ assembly.dwg_no }}</td>
+                                    <td rowspan="{{ assembly.parts.count }}">{{ assembly.type_description }}</td>
+                                {% endif %}
+                                
+                                <td>{{ assembly_part.part_number }}</td>
+                                <td>{{ assembly_part.part_description }}</td>
+                                <td>{{ assembly_part.count }}</td>
+                                <td>{{ assembly_part.item }}</td>
+                                <td>{{ assembly_part.unit }}</td>
+                                <td>{{ assembly_part.qty }}</td>
+                                <td>{{ assembly_part.no_of_assemblies }}</td>
+                                <td>{{ assembly_part.assembly_total }}</td>
+                                <td>
+                                    {% if assembly_part.cutsheet %}
+                                        <a href="{{ assembly_part.cutsheet.url }}" target="_blank">
+                                            <i class="fas fa-file-pdf" style="font-size: 24px; color: red;"></i>
+                                        </a>
+                                    {% else %}
+                                        <i class="fas fa-times-circle" style="font-size: 24px; color: gray;"></i>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <a href="{% url 'edit_assembly_part' assembly_part.id %}" class="add-assembly-btn">Edit Part</a>
+                                    {% if forloop.first %} 
+                                        <a href="{% url 'add_assembly_part' assembly.assembly_idd %}" class="add-assembly-btn">Add Part</a>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        {% else %}
+                        <tr>
+                            <td>{{ assembly.assembly_idd }}</td>
+                            <td>{{ assembly.assembly_category }}</td>
+                            <td>{{ assembly.dwg_no }}</td>
+                            <td>{{ assembly.type_description }}</td>
+                            <td colspan="9">No parts found</td>
+                            <td>
+                                <a href="{% url 'add_assembly_part' assembly.assembly_idd %}" class="add-assembly-btn">Add Part</a>
+                            </td>
+                        </tr>
+                        {% endif %}
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    {% endblock %}
+
+{% block extra_js %}
+    
+
+    <script>
+        // Helper function to handle file selection and image display
+        function handleFileSelection(event) {
+            const files = event.target.files;
+            if (files.length > 0) {
+                const imageContainer = document.createElement('div');
+                for (let file of files) {
+                    const imgElement = document.createElement('img');
+                    imgElement.src = URL.createObjectURL(file);  
+                    imgElement.style.width = '100px';  
+                    imageContainer.appendChild(imgElement);
+                }
+                document.body.appendChild(imageContainer);  
+            } else {
+                alert('No files selected!');
+            }
+        }
+    
+        // Assign click listeners to each menu item
+        document.getElementById('via-cutsheet').addEventListener('click', function(event) {
+            event.preventDefault();
+            document.getElementById('fileInput').click();
+        });
+    
+        document.getElementById('via-excel-dimensions').addEventListener('click', function(event) {
+            event.preventDefault();
+            document.getElementById('fileInput').click();
+        });
+    
+        document.getElementById('via-utility-client-standard').addEventListener('click', function(event) {
+            event.preventDefault();
+            document.getElementById('fileInput').click();
+        });
+    
+        document.getElementById('via-excel-dimensions-assembly').addEventListener('click', function(event) {
+            event.preventDefault();
+            document.getElementById('fileInput').click();
+        });
+    
+        // Handle file input change event
+        document.getElementById('fileInput').addEventListener('change', handleFileSelection);
+    </script>
+
+    <script>
+        let scale = 1; // Default scale
+
+        document.getElementById("zoomIn").addEventListener("click", function (event) {
+            event.preventDefault(); // Prevent link default behavior
+            scale += 0.1; // Increase scale
+            document.body.style.transform = `scale(${scale})`;
+        });
+
+        document.getElementById("zoomOut").addEventListener("click", function (event) {
+            event.preventDefault(); // Prevent link default behavior
+            scale = Math.max(0.5, scale - 0.1); // Decrease scale, but not less than 0.5
+            document.body.style.transform = `scale(${scale})`;
+        });
+    </script>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const highlightedId = "{{ highlighted_id }}";
+            if (highlightedId) {
+                const row = document.querySelector(`tr[data-id='${highlightedId}']`);
+                if (row) {
+                    row.classList.add('highlight');
+    
+                    // Remove highlight completely after 10 seconds
+                    setTimeout(() => {
+                        row.classList.remove('highlight');
+                    }, 10000);
+                }
+            }
+        });
+    </script>
+    
+    
+{% endblock %}

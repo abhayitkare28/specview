@@ -1,0 +1,350 @@
+{% extends "app2/base.html" %}
+{% load static %}  <!-- Load static here too for good measure -->
+
+{% block title %}Home - Material Matrix Viewer{% endblock %}
+
+{% block extra_css %}
+
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+       /* Base styles */
+.page-wrapper {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background-color: #f5f5f5;
+    min-height: 100vh;
+    padding: 20px;
+    box-sizing: border-box;
+}
+
+.container {
+    background-color: white;
+    border-radius: 8px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+    max-width: 800px;
+    margin: 0 auto;
+    overflow: hidden;
+}
+
+/* Alert styles */
+#alert-container {
+    padding: 15px;
+}
+
+.alert {
+        padding: 15px;
+        margin-bottom: 20px;
+        border: 1px solid transparent;
+        border-radius: 4px;
+        position: relative;
+    }
+    
+    .alert-success {
+        color: #155724;
+        background-color: #d4edda;
+        border-color: #c3e6cb;
+    }
+    
+    .alert-error {
+        color: #721c24;
+        background-color: #f8d7da;
+        border-color: #f5c6cb;
+    }
+
+/* Header styles */
+.header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px;
+    background-color: #f4c948;
+    color: black;
+}
+
+.header span {
+    font-size: 1.2rem;
+    font-weight: 600;
+}
+
+
+/* Form styles */
+.content {
+    padding: 20px;
+}
+
+form {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+label {
+    font-weight: 600;
+    color: #2c3e50;
+    margin-bottom: 5px;
+    display: block;
+}
+
+input[type="file"],
+select {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    font-size: 1rem;
+    box-sizing: border-box;
+}
+
+input[type="file"]:focus,
+select:focus {
+    outline: none;
+    border-color: #3498db;
+    box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.2);
+}
+
+.error-message {
+    margin-top: 5px;
+    font-size: 0.9rem;
+}
+
+/* Button styles */
+.action-buttons {
+    display: flex;
+    justify-content: flex-end;
+}
+
+.save-button {
+    background-color: #3498db;
+    color: white;
+    border: none;
+    padding: 12px 20px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 1rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: background-color 0.3s;
+}
+
+.save-button:hover {
+    background-color: #2980b9;
+}
+
+.save-button i {
+    font-size: 1rem;
+}
+
+.close-btn {
+        position: absolute;
+        top: 10px;
+        right: 15px;
+        cursor: pointer;
+        font-size: 20px;
+        font-weight: bold;
+    }
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .page-wrapper {
+        padding: 10px;
+    }
+    
+    .header {
+        padding: 15px;
+    }
+    
+    .header span {
+        font-size: 1.1rem;
+    }
+    
+    .content {
+        padding: 15px;
+    }
+    
+    form {
+        gap: 15px;
+    }
+    
+    input[type="file"],
+    select {
+        padding: 10px;
+    }
+    
+    .save-button {
+        padding: 10px 15px;
+    }
+}
+
+@media (max-width: 480px) {
+    .header {
+        padding: 12px;
+    }
+    
+    .header span {
+        font-size: 1rem;
+    }
+    
+    .content {
+        padding: 12px;
+    }
+    
+    .action-buttons {
+        justify-content: center;
+    }
+    
+    .save-button {
+        width: 100%;
+        justify-content: center;
+    }
+}
+    </style>
+
+{% endblock %}
+
+{% block content %}
+<div class="page-wrapper">
+    <div class="container">
+        {% if messages %}
+        <div id="alert-container">
+            {% for message in messages %}
+                <div class="alert {% if message.tags %}{{ message.tags }}{% else %}alert-info{% endif %}">
+                    {{ message }}
+                    <span class="close-btn" onclick="this.parentElement.style.display='none';">&times;</span>
+                </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        
+        <div class="header">
+            <span>Add New Hardware</span>
+        </div>
+    
+        <div class="content">
+            <form method="POST" action="{% url 'hardware_form' %}" enctype="multipart/form-data" id="hardwareForm">
+                {% csrf_token %}
+
+                <label for="hardware-name">Hardware Name*</label>
+                <input type="text" 
+                       id="hardware-name" 
+                       name="name" 
+                       required 
+                       placeholder="e.g., Suspension Clamp Model X"
+                       onblur="checkHardwareExists()"
+                       style="width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 4px; font-size: 1rem; box-sizing: border-box; margin-bottom: 5px; transition: border-color 0.3s, box-shadow 0.3s;"
+                       onfocus="this.style.borderColor='#3498db'; this.style.boxShadow='0 0 0 2px rgba(52, 152, 219, 0.2)';"
+                       onblur="checkHardwareExists(); this.style.borderColor='#ddd'; this.style.boxShadow='none';">
+                <div id="name-error" class="error-message" style="color: red; display: none;"></div>
+
+                <label for="type_of_hardware">Type of Hardware*</label>
+                <select id="type_of_hardware" name="type_of_hardware" required onchange="checkHardwareExists()">
+                    <option value="">Select Type</option>
+                    <option value="Line & Tower Hardware">Line & Tower Hardware</option>
+                    <option value="Suspension Clamps">Suspension Clamps</option>
+                    <option value="Deadends">Deadends</option>
+                    <option value="Splices & Sleeves">Splices & Sleeves</option>
+                    <option value="Terminals & Taps">Terminals & Taps</option>
+                    <option value="Conductor Protection">Conductor Protection</option>
+                </select>
+
+                <label for="csv-upload">Upload CSV File*</label>
+                <input type="file" id="csv-upload" name="csv_file" accept=".csv" required onchange="validateCSV()">
+                <div id="file-error" class="error-message" style="color: red; display: none;"></div>
+                
+                <label for="glb-upload">Upload 3D Model (GLB File) - Optional</label>
+                <input type="file" id="glb-upload" name="glb_file" accept=".glb" onchange="validateGLB()">
+                <div id="glb-error" class="error-message" style="color: red; display: none;"></div>
+
+                <div class="action-buttons">
+                    <button type="submit" class="save-button" id="submit-button">
+                        <i class="fas fa-save"></i> Save Hardware
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Auto-hide the alert after 5 seconds
+    setTimeout(function() {
+        const alertBox = document.getElementById('alert-container');
+        if (alertBox) {
+            alertBox.style.display = 'none';
+        }
+    }, 5000);
+
+    // Check if hardware exists
+    function checkHardwareExists() {
+        const name = document.getElementById('hardware-name').value.trim();
+        const hardwareType = document.getElementById('type_of_hardware').value;
+        const errorElement = document.getElementById('name-error');
+        const submitButton = document.getElementById('submit-button');
+        
+        if (name && hardwareType) {
+            fetch(`{% url 'check_hardware_exists' %}?name=${encodeURIComponent(name)}&type=${encodeURIComponent(hardwareType)}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.exists) {
+                        errorElement.textContent = data.message || 'Hardware already exists in General Catalog';
+                        errorElement.style.display = 'block';
+                        submitButton.disabled = true;
+                    } else {
+                        errorElement.style.display = 'none';
+                        submitButton.disabled = false;
+                    }
+                })
+                .catch(error => {
+                    console.error('Error checking hardware:', error);
+                });
+        }
+    }
+
+    // Validate CSV file
+    function validateCSV() {
+        const fileInput = document.getElementById('csv-upload');
+        const file = fileInput.files[0];
+        const errorElement = document.getElementById('file-error');
+        
+        if (file && !file.name.toLowerCase().endsWith('.csv')) {
+            errorElement.textContent = 'Please upload a valid CSV file (.csv extension required)';
+            errorElement.style.display = 'block';
+            fileInput.value = '';
+        } else {
+            errorElement.style.display = 'none';
+        }
+    }
+
+    // Validate GLB file
+    function validateGLB() {
+        const fileInput = document.getElementById('glb-upload');
+        const file = fileInput.files[0];
+        const errorElement = document.getElementById('glb-error');
+        
+        if (file && !file.name.toLowerCase().endsWith('.glb')) {
+            errorElement.textContent = 'Please upload a valid GLB file (.glb extension required)';
+            errorElement.style.display = 'block';
+            fileInput.value = '';
+        } else {
+            errorElement.style.display = 'none';
+        }
+    }
+
+    // Form validation
+    document.getElementById('hardwareForm').addEventListener('submit', function(e) {
+        const nameError = document.getElementById('name-error');
+        const fileError = document.getElementById('file-error');
+        const glbError = document.getElementById('glb-error');
+        
+        if (nameError.style.display !== 'none' || fileError.style.display !== 'none' || glbError.style.display !== 'none') {
+            e.preventDefault();
+            alert('Please fix the errors before submitting to General Catalog.');
+        }
+    });
+</script>
+
+
+{% endblock %}

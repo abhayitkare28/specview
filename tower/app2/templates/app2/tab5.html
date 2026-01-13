@@ -1,0 +1,269 @@
+{% extends "app2/base.html" %}
+{% load static %}  <!-- Load static here too for good measure -->
+
+{% block title %}Home - Material Matrix Viewer{% endblock %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        
+        .container-wrapper {
+            display: flex;
+            justify-content: flex-start;
+            padding: 1px;
+            margin-top: -25px;
+            margin-left: 2px;
+            margin-bottom:100px;
+            margin-right:2px;
+        }
+
+        .content-container {
+            background-color: white;
+            border-radius: 5px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            padding: 10px;
+            margin-top: 20px;
+            position: relative;
+        }
+
+        .container-header {
+            background-color: #f4c948ff;
+            color: black;
+            font-weight: bold;
+            padding: 10px;
+            border-radius: 5px 5px 0 0;
+            margin: -10px -10px 10px -10px;
+        }
+
+        .right-table-container {
+            background-color: white;
+            border-radius: 5px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+            width: 40%; /* Set the width for the totals table */
+            padding: 10px;
+            margin-top: 20px;
+            position: relative;
+            box-sizing: border-box;
+        }
+
+        .total-value {
+            font-weight: bold;
+            font-size: 16px;
+            padding: 5px;
+            color: black;
+        }
+
+        .material-order-table, .right-side-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .material-order-table th, .material-order-table td,
+        .right-side-table th, .right-side-table td {
+            border: 1px solid #ccc;
+            padding: 6px;
+            text-align: center;
+        }
+
+        .material-order-table th, .right-side-table th {
+            background-color: #f5f5f5;
+        }
+
+        .button-container {
+            display: flex;
+            justify-content: flex-end;
+            margin-bottom: 10px;
+        }
+
+        .delete-structure-form {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .delete-structure-form input {
+            padding: 4px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            width: 145px;
+        }
+
+        .delete-mn-btn {
+            padding: 8px 10px;
+            background-color: #ff4040;
+            color: white;
+            border: none;
+            cursor: pointer;
+            border-radius: 8px;
+            transition: background-color 0.3s ease, transform 0.2s ease;
+        }
+
+        .delete-mn-btn:hover {
+            background-color: #d63d3d;
+            transform: scale(1.05);
+        }
+
+        @media (max-width: 768px) {
+            .container-wrapper {
+                flex-direction: column;
+                margin-left: 0;
+                justify-content: center;
+            }
+
+            .content-container, .right-table-container {
+                margin-right: 0;
+                width: 90%;
+            }
+
+            .delete-structure-form {
+                flex-direction: column;
+            }
+
+            .button-container {
+                justify-content: center;
+            }
+        }
+        
+    </style>
+
+{% endblock %}
+
+{% block content %}
+
+    <div class="container-wrapper">
+    <div class="content-container">
+        {% if error_message %}
+            <p style="color: red;">{{ error_message }}</p>
+        {% endif %}
+        <div class="container-header">Removals</div>
+
+        <div class="button-container">
+            <form method="post" id="delete-structure-form" class="delete-structure-form" action="{% url 'tab5' %}">
+                {% csrf_token %}
+                {{ form.as_p }}
+                <button type="submit" class="delete-mn-btn">Add to Removals</button>
+            </form>
+        </div>
+
+        <!-- First Table -->
+        <table class="right-side-table">
+            <thead>
+                <tr>
+                    <th>Item Count</th>
+                    <th>Str Number</th>
+                    <th>Material Number</th>
+                    <th>Description</th>
+                    <th>Unit</th>
+                    <th>Quantity</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for data in active_data %}
+                <tr>
+                    <td>{{ forloop.counter }}</td>
+                    <td>{{ data.str_number }}</td>
+                    <td>{{ data.mn }}</td>
+                    <td>{{ data.description }}</td>
+                    <td>{{ data.unit }}</td>
+                    <td>{{ data.qty }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Second Table -->
+    <div class="right-table-container">
+        <div class="container-header">Totals</div>
+        <table class="material-order-table">
+            <thead>
+                <tr>
+                    <th>Material Number</th>
+                    <th>Description</th>
+                    <th>Total Quantity</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for data in removed_data %}
+                <tr>
+                    <td>{{ data.material_order__mn }}</td>
+                    <td>{{ data.description }}</td>
+                    <td>{{ data.total_qty }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+    
+{% endblock %}
+
+{% block extra_js %}      
+
+     <script>
+document.addEventListener('DOMContentLoaded', function() {
+    const mnInput = document.querySelector('#id_mn');
+    const companyName = '{{ company_name }}';
+    
+    mnInput.addEventListener('change', function() {
+        const partNumber = this.value;
+        if (partNumber) {
+            fetch(`/get_part_description/?part_number=${partNumber}&company_name=${companyName}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (!data.description) {
+                        alert('Part number not found in catalog');
+                    }
+                })
+                .catch(error => console.error('Error:', error));
+        }
+    });
+});
+</script>
+
+    <script>
+        // Helper function to handle file selection and image display
+        function handleFileSelection(event) {
+            const files = event.target.files;
+            if (files.length > 0) {
+                const imageContainer = document.createElement('div');
+                for (let file of files) {
+                    const imgElement = document.createElement('img');
+                    imgElement.src = URL.createObjectURL(file);  
+                    imgElement.style.width = '100px';  
+                    imageContainer.appendChild(imgElement);
+                }
+                document.body.appendChild(imageContainer);  
+            } else {
+                alert('No files selected!');
+            }
+        }
+    
+        // Assign click listeners to each menu item
+        document.getElementById('via-cutsheet').addEventListener('click', function(event) {
+            event.preventDefault();
+            document.getElementById('fileInput').click();
+        });
+    
+        document.getElementById('via-excel-dimensions').addEventListener('click', function(event) {
+            event.preventDefault();
+            document.getElementById('fileInput').click();
+        });
+    
+        document.getElementById('via-utility-client-standard').addEventListener('click', function(event) {
+            event.preventDefault();
+            document.getElementById('fileInput').click();
+        });
+    
+        document.getElementById('via-excel-dimensions-assembly').addEventListener('click', function(event) {
+            event.preventDefault();
+            document.getElementById('fileInput').click();
+        });
+    
+        // Handle file input change event
+        document.getElementById('fileInput').addEventListener('change', handleFileSelection);
+    </script>
+    
+
+{% endblock %}

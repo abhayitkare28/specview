@@ -1,0 +1,29 @@
+<div class="form-container">
+    <h2>Add Structure Number</h2>
+    <form method="post" id="add-structure-form">
+        {% csrf_token %}
+        <label for="number">Structure Number:</label>
+        <input type="number" name="number" id="number" required>
+        <button type="submit" class="button">Add</button>
+    </form>
+    <div id="message"></div>
+</div>
+
+<script>
+    document.getElementById('add-structure-form').addEventListener('submit', function(event) {
+        event.preventDefault();
+        const formData = new FormData(this);
+        fetch("{% url 'add_structure_number' %}", {
+            method: "POST",
+            body: formData,
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                document.getElementById('message').innerHTML = "Structure added successfully.";
+            } else {
+                document.getElementById('message').innerHTML = data.message;
+            }
+        });
+    });
+</script>

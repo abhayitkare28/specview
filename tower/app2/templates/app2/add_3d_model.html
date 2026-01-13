@@ -1,0 +1,474 @@
+{% extends "app2/base.html" %}
+{% load static %}
+
+{% block title %}Add 3D Model Assembly - Material Matrix Viewer{% endblock %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        .content {
+            flex-grow: 1;
+            padding: 30px;
+            margin-top: -25px;
+            margin-bottom: 50px;
+            margin-left: 20px;
+        }
+        
+        .form-container {
+            max-width: 430px;
+            margin: 0 auto;
+            background-color: transparent;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        .form-container h2 {
+            text-align: center;
+            background-color: #f4c948ff;
+            color: white;
+            border-radius: 8px;
+            padding: 2px;
+            margin-bottom: 20px;
+        }
+        
+        form {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        label {
+            display: inline-block;
+            margin-bottom: 5px;
+            color: #333;
+            font-weight: bold;
+        }
+        
+        /* Apply same size to all input fields */
+        input, select, textarea {
+            width: 100%;
+            padding: 8px;
+            margin-bottom: 15px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        
+        .button-container {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 20px;
+        }
+        
+        .button {
+            width: 48%;
+            padding: 10px;
+            font-size: 15px;
+            border-radius: 8px;
+            text-align: center;
+            color: white;
+            text-decoration: none;
+            display: inline-block;
+            cursor: pointer;
+            box-sizing: border-box;
+            line-height: 1.1;
+            border: none;
+        }
+        
+        .back-button {
+            background-color: #ccc;
+            color: #333;
+        }
+        
+        .submit-button {
+            background-color: #f4c948ff;
+        }
+
+        .messages {
+            margin-bottom: 20px;
+        }
+
+        .alert {
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 10px;
+        }
+
+        .alert.success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .alert.error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .alert.warning {
+            background-color: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeaa7;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .dimension-fields {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 10px;
+            padding: 15px;
+            background-color: #f8f9fa;
+            border-radius: 5px;
+            border: 1px solid #e9ecef;
+        }
+
+        .dimension-fields .form-group {
+            margin-bottom: 10px;
+        }
+
+        .dimension-fields label {
+            font-size: 0.85rem;
+            margin-bottom: 3px;
+        }
+
+        .dimension-fields input {
+            margin-bottom: 0;
+        }
+
+        .section-title {
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: #333;
+            margin-top: 20px;
+            margin-bottom: 10px;
+            padding-bottom: 5px;
+            border-bottom: 2px solid #f4c948ff;
+        }
+
+        .file-upload-info {
+            background-color: #e7f3ff;
+            padding: 10px;
+            border-radius: 5px;
+            border-left: 4px solid #007bff;
+            margin-bottom: 15px;
+            font-size: 0.9rem;
+        }
+
+        .file-upload-info i {
+            color: #007bff;
+            margin-right: 5px;
+        }
+
+        /* Style for required field indicators */
+        .required-field::after {
+            content: " *";
+            color: #dc3545;
+        }
+
+        /* Style for disabled company field */
+        #company_name {
+            background-color: #f8f9fa;
+            color: #6c757d;
+        }
+
+        .error-message {
+            color: #dc3545;
+            font-size: 0.875em;
+            margin-top: 0.25rem;
+        }
+
+        .alert-error {
+            background-color: #f8d7da;
+            border-color: #f5c6cb;
+            color: #721c24;
+            padding: 0.75rem 1.25rem;
+            margin-bottom: 1rem;
+            border: 1px solid transparent;
+            border-radius: 0.25rem;
+        }
+
+        .duplicate-warning {
+            background-color: #fff3cd;
+            border-color: #ffeaa7;
+            color: #856404;
+            padding: 0.75rem 1.25rem;
+            margin-bottom: 1rem;
+            border: 1px solid transparent;
+            border-radius: 0.25rem;
+        }
+    </style>
+{% endblock %}
+
+{% block content %}
+<div class="content">
+    <div class="form-container">
+        <h2>Add 3D Model Assembly</h2>
+
+        {% if messages %}
+        <div class="messages">
+            {% for message in messages %}
+                <div class="alert {% if message.tags %}{{ message.tags }}{% endif %} {% if message.tags == 'error' %}alert-error{% endif %}" id="msg">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <form method="POST" enctype="multipart/form-data" id="assembly-form">
+            {% csrf_token %}
+
+            <!-- Company Field -->
+            <div class="form-group">
+                <label for="company_name" class="required-field">Company:</label>
+                <select id="company_name" name="company_name" disabled>
+                    <option value="{{ company_name }}">{{ company_name }}</option>
+                </select>
+            </div>
+
+            <!-- Basic Information Section -->
+            <div class="section-title">Basic Information</div>
+            
+            <!-- Name Field with Enhanced Error Display -->
+            <div class="form-group {% if form.name.errors %}has-error{% endif %}">
+                <label for="id_name" class="required-field">Name:</label>
+                {{ form.name }}
+                {% if form.name.errors %}
+                <div class="error-message">
+                    <i class="fas fa-exclamation-circle"></i>
+                    {% for error in form.name.errors %}
+                        {{ error }}
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Part Type Field with Enhanced Error Display -->
+            <div class="form-group {% if form.part_type.errors %}has-error{% endif %}">
+                <label for="id_part_type" class="required-field">Part Type:</label>
+                {{ form.part_type }}
+                {% if form.part_type.errors %}
+                <div class="error-message">
+                    <i class="fas fa-exclamation-circle"></i>
+                    {% for error in form.part_type.errors %}
+                        {{ error }}
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- GLB File Upload -->
+            <div class="section-title">3D Model File</div>
+            
+            <div class="file-upload-info">
+                <i class="fas fa-info-circle"></i>
+                Upload a GLB format 3D model file. This file will be used for assembly visualization.
+            </div>
+
+            <div class="form-group {% if form.glb_file.errors %}has-error{% endif %}">
+                <label for="id_glb_file" class="required-field">3D Model File (GLB):</label>
+                {{ form.glb_file }}
+                {% if form.glb_file.errors %}
+                <div class="error-message">
+                    <i class="fas fa-exclamation-circle"></i>
+                    {% for error in form.glb_file.errors %}
+                        {{ error }}
+                    {% endfor %}
+                </div>
+                {% endif %}
+                {% if form.glb_file.help_text %}
+                <small class="help-text">{{ form.glb_file.help_text }}</small>
+                {% endif %}
+            </div>
+
+            <!-- Dimensions Section -->
+            <div class="section-title">Dimensions (in mm)</div>
+            <div class="dimension-fields">
+                <!-- Row 1 -->
+                <div class="form-group">
+                    <label for="id_length">Length (L):</label>
+                    {{ form.length }}
+                </div>
+                <div class="form-group">
+                    <label for="id_height">Height (H):</label>
+                    {{ form.height }}
+                </div>
+                
+                <!-- Row 2 -->
+                <div class="form-group">
+                    <label for="id_width">Width (W):</label>
+                    {{ form.width }}
+                </div>
+                <div class="form-group">
+                    <label for="id_diameter">Diameter:</label>
+                    {{ form.diameter }}
+                </div>
+                
+                <!-- Row 3 -->
+                <div class="form-group">
+                    <label for="id_radius">Radius (R):</label>
+                    {{ form.radius }}
+                </div>
+                <div class="form-group">
+                    <label for="id_j_dimension">J Dimension:</label>
+                    {{ form.j_dimension }}
+                </div>
+                
+                <!-- Row 4 -->
+                <div class="form-group">
+                    <label for="id_b_dimension">B Dimension:</label>
+                    {{ form.b_dimension }}
+                </div>
+                <div class="form-group">
+                    <label for="id_f_dimension">F Dimension:</label>
+                    {{ form.f_dimension }}
+                </div>
+                
+                <!-- Row 5 -->
+                <div class="form-group">
+                    <label for="id_pd_dimension">PD Dimension:</label>
+                    {{ form.pd_dimension }}
+                </div>
+                <div class="form-group">
+                    <label for="id_d_dimension">D Dimension:</label>
+                    {{ form.d_dimension }}
+                </div>
+                
+                <!-- Row 6 -->
+                <div class="form-group">
+                    <label for="id_c_dimension">C Dimension:</label>
+                    {{ form.c_dimension }}
+                </div>
+                <div class="form-group">
+                    <label for="id_bd_dimension">BD Dimension:</label>
+                    {{ form.bd_dimension }}
+                </div>
+                
+                <!-- Row 7 -->
+                <div class="form-group">
+                    <label for="id_t_diameter">T Diameter:</label>
+                    {{ form.t_diameter }}
+                </div>
+                <div class="form-group">
+                    <label for="id_t_dimension">T Dimension:</label>
+                    {{ form.t_dimension }}
+                </div>
+                
+                <!-- Row 8 -->
+                <div class="form-group">
+                    <label for="id_s_dimension">S Dimension:</label>
+                    {{ form.s_dimension }}
+                </div>
+                <div class="form-group">
+                    <label for="id_s_diameter">S Diameter:</label>
+                    {{ form.s_diameter }}
+                </div>
+                
+                <!-- Row 9 -->
+                <div class="form-group">
+                    <label for="id_bd_diameter">BD Diameter:</label>
+                    {{ form.bd_diameter }}
+                </div>
+            </div>
+
+            <div class="button-container">
+                <button type="submit" class="button submit-button">Upload 3D Model</button>
+                <a href="/c1/" class="button back-button">Back to Assembly</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Auto-hide messages after 5 seconds
+    setTimeout(function() {
+        let messages = document.getElementById('msg');
+        if (messages) {
+            messages.style.display = 'none';
+        }
+    }, 5000);
+
+    // Add red border to fields with errors
+    document.addEventListener('DOMContentLoaded', function() {
+        // Add error styling to fields with errors
+        const errorFields = document.querySelectorAll('.has-error input, .has-error select');
+        errorFields.forEach(field => {
+            field.style.borderColor = '#dc3545';
+            field.style.backgroundColor = '#fff5f5';
+        });
+
+        // Clear error styling when user starts typing
+        const allInputs = document.querySelectorAll('input, select');
+        allInputs.forEach(field => {
+            field.addEventListener('input', function() {
+                if (this.value.trim()) {
+                    this.style.borderColor = '#ddd';
+                    this.style.backgroundColor = '';
+                    
+                    // Remove has-error class from parent
+                    const formGroup = this.closest('.form-group');
+                    if (formGroup && formGroup.classList.contains('has-error')) {
+                        formGroup.classList.remove('has-error');
+                        
+                        // Hide error message
+                        const errorMessage = formGroup.querySelector('.error-message');
+                        if (errorMessage) {
+                            errorMessage.style.display = 'none';
+                        }
+                    }
+                }
+            });
+        });
+
+        // Form validation
+        const form = document.getElementById('assembly-form');
+        const requiredFields = form.querySelectorAll('[required]');
+        
+        form.addEventListener('submit', function(event) {
+            let isValid = true;
+            let firstInvalidField = null;
+            
+            requiredFields.forEach(field => {
+                if (!field.value.trim()) {
+                    isValid = false;
+                    field.style.borderColor = '#dc3545';
+                    field.style.backgroundColor = '#fff5f5';
+                    
+                    if (!firstInvalidField) {
+                        firstInvalidField = field;
+                    }
+                }
+            });
+            
+            if (!isValid) {
+                event.preventDefault();
+                alert('Please fill in all required fields.');
+                if (firstInvalidField) {
+                    firstInvalidField.focus();
+                }
+            }
+        });
+
+        // File type validation for GLB files
+        const glbFileInput = document.getElementById('id_glb_file');
+        if (glbFileInput) {
+            glbFileInput.addEventListener('change', function() {
+                const file = this.files[0];
+                if (file) {
+                    const fileName = file.name.toLowerCase();
+                    if (!fileName.endsWith('.glb')) {
+                        alert('Please select a GLB format file (.glb)');
+                        this.value = '';
+                    }
+                }
+            });
+        }
+    });
+</script>
+{% endblock %}

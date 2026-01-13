@@ -1,0 +1,3561 @@
+from django.shortcuts import render
+from .models import *
+# Create your views here.
+from django.http import JsonResponse
+from django.views.decorators.http import require_POST
+from django.views.decorators.csrf import csrf_exempt
+
+
+@csrf_exempt  # Only for development, use proper CSRF in production
+@require_POST
+def search_view(request):
+    search_term = request.POST.get('search_term', '').lower()
+    
+    # For current page content search (client-side will handle this)
+    # For database search, you would add logic here
+    
+    return JsonResponse({
+        'status': 'success',
+        'results': []
+    })
+    
+def home(request):
+    company_name = request.GET.get('company_name') or request.session.get('company_name')
+    if company_name:
+        request.session['company_name'] = company_name
+
+    companies = Company.objects.all()
+    company_names = [(company.name, company.name) for company in companies]
+    
+    return render(request,'app2/home.html',{
+        'company_name': company_name,
+        'company_names': company_names
+    })
+
+def blank_page(request):
+    company_name = request.GET.get('company_name') or request.session.get('company_name')
+    if company_name:
+        request.session['company_name'] = company_name
+
+    companies = Company.objects.all()
+    company_names = [(company.name, company.name) for company in companies]
+    
+    return render(request,'app2/blank_project.html',{
+        'company_name': company_name,
+        'company_names': company_names
+    })
+
+
+def v1(request):
+    company_name = request.GET.get('company_name') or request.session.get('company_name')
+    if company_name:
+        request.session['company_name'] = company_name
+
+    companies = Company.objects.all()
+    company_names = [(company.name, company.name) for company in companies]
+
+    if company_name:
+        company = get_object_or_404(Company, name=company_name)
+        # Get all STR numbers that have assemblies in this company
+        stu_numbers = StuNo.objects.filter(assemblies__company=company).distinct()
+    else:
+        stu_numbers = StuNo.objects.none()
+
+    return render(request, 'app2/v1.html', {
+        'company_name': company_name,
+        'company_names': company_names,
+        'stu_numbers': stu_numbers,
+    })
+
+def get_assemblies_for_str(request, str_number):
+    try:
+        stu_no = StuNo.objects.get(str_number=str_number)
+        # Get assemblies for this STR number that have assembly_data
+        assemblies = Assembly.objects.filter(
+            str_numbers=stu_no,
+            assembly_data__isnull=False
+        ).select_related('assembly_data')
+        
+        assemblies_data = []
+        
+        for assembly in assemblies:
+            assemblies_data.append({
+                'id': assembly.assembly_data.id,
+                'name': assembly.assembly_data.assembly_name,
+                'total_quantity': assembly.assembly_data.total_quantity,
+                'part_type': assembly.assembly_data.part_type,
+            })
+            
+        return JsonResponse({
+            'success': True,
+            'assemblies': assemblies_data,
+        })
+    except StuNo.DoesNotExist:
+        return JsonResponse({'success': False, 'error': 'STR number not found'})
+
+def get_parts_for_assembly(request, assembly_id):
+    try:
+        assembly_data = AssemblyData.objects.get(id=assembly_id)
+        parts = assembly_data.hardware_items.all()
+        parts_data = []
+        
+        for part in parts:
+            parts_data.append({
+                'id': part.id,
+                'name': part.name,
+                'part_type': part.part_type,
+                'model_url': part.model_url,
+                'uuid': str(uuid.uuid4())  # Generate a unique UUID for each part
+            })
+            
+        return JsonResponse({
+            'success': True,
+            'parts': parts_data,
+            'glb_url': assembly_data.glb_file.url if assembly_data.glb_file else None,
+            'scene_data': assembly_data.scene_data
+        })
+    except AssemblyData.DoesNotExist:
+        return JsonResponse({'success': False, 'error': 'Assembly not found'})
+    
+    
+def v2(request):
+    company_name = request.GET.get('company_name') or request.session.get('company_name')
+    if company_name:
+        request.session['company_name'] = company_name
+
+    companies = Company.objects.all()
+    company_names = [(company.name, company.name) for company in companies]
+    
+    return render(request,'app2/v2.html',{
+        'company_name': company_name,
+        'company_names': company_names
+    })
+
+from django.db.models import Prefetch
+
+def v3(request):
+    company_name = request.GET.get('company_name') or request.session.get('company_name')
+    search_query = request.GET.get('search', '').strip()
+    
+    if company_name:
+        request.session['company_name'] = company_name
+
+    companies = Company.objects.all()
+    company_names = [(company.name, company.name) for company in companies]
+    
+    # Get assemblies for the selected company with search functionality
+    assemblies = []
+    assembly_parts = []
+    if company_name:
+        company = Company.objects.filter(name=company_name).first()
+        if company:
+            assemblies = Assembly.objects.filter(company=company)
+            
+            # Apply search filter if search query exists
+            if search_query:
+                assemblies = assemblies.filter(
+                    Q(assembly_idd__icontains=search_query) |
+                    Q(assembly_category__icontains=search_query) |
+                    Q(dwg_no__icontains=search_query) |
+                    Q(type_description__icontains=search_query)
+                )
+            
+            assemblies = assemblies.prefetch_related(
+                Prefetch('parts', queryset=AssemblyPart.objects.select_related('catalog_entry'))
+            ).order_by('assembly_idd')
+            
+            # Get all assembly parts for the company
+            assembly_parts = AssemblyPart.objects.filter(company=company) \
+                       .select_related('assembly') \
+                       .order_by('assembly__assembly_idd', 'part_number')
+    
+    return render(request, 'app2/v3.html', {
+        'company_name': company_name,
+        'company_names': company_names,
+        'assemblies': assemblies,
+        'assembly_parts': assembly_parts,
+        'search_query': search_query,
+    })
+    
+
+from django.db.models import Sum, F, Count
+
+def v4(request):
+    company_name = request.GET.get('company_name') or request.session.get('company_name')
+    if company_name:
+        request.session['company_name'] = company_name
+
+    companies = Company.objects.all()
+    company_names = [(company.name, company.name) for company in companies]
+    
+    # Get assemblies for the selected company
+    assemblies = []
+    company = None
+    
+    if company_name:
+        company = Company.objects.filter(name=company_name).first()
+        if company:
+            # Get all assemblies with prefetched parts
+            assemblies = Assembly.objects.filter(company=company)\
+                           .prefetch_related(
+                               'str_numbers',
+                               Prefetch('parts', queryset=AssemblyPart.objects.select_related('catalog_entry'))
+                           )\
+                           .order_by('assembly_idd')
+    
+    return render(request, 'app2/v4.html', {
+        'company_name': company_name,
+        'company_names': company_names,
+        'assemblies': assemblies,
+        'company': company,
+    })
+
+def v5(request):
+    company_name = request.GET.get('company_name') or request.session.get('company_name')
+    if company_name:
+        request.session['company_name'] = company_name
+
+    companies = Company.objects.all()
+    company_names = [(company.name, company.name) for company in companies]
+    
+    # Get assemblies with prefetched parts
+    assemblies = []
+    if company_name:
+        company = Company.objects.filter(name=company_name).first()
+        if company:
+            assemblies = Assembly.objects.filter(company=company)\
+                           .prefetch_related(
+                               Prefetch('parts', queryset=AssemblyPart.objects.all())
+                           )\
+                           .order_by('assembly_idd')
+    
+    return render(request, 'app2/v5.html', {
+        'company_name': company_name,
+        'company_names': company_names,
+        'assemblies': assemblies,
+    })
+
+def v6(request):
+    company_name = request.GET.get('company_name') or request.session.get('company_name')
+    if company_name:
+        request.session['company_name'] = company_name
+
+    companies = Company.objects.all()
+    company_names = [(company.name, company.name) for company in companies]
+    
+    # Initialize data structures
+    assemblies = []
+    table_data = []
+    numeral_totals = []
+    numeral_range = range(10)
+    
+    if company_name:
+        company = Company.objects.filter(name=company_name).first()
+        if company:
+            # Get assemblies with prefetched parts
+            assemblies = Assembly.objects.filter(company=company)\
+                           .prefetch_related(
+                               Prefetch('parts', queryset=AssemblyPart.objects.all()),
+                               'str_numbers'
+                           )\
+                           .order_by('assembly_idd')
+            
+            # Prepare Str No. Count data
+            all_str_numbers = StuNo.objects.filter(company=company)
+            numeral_counts = {i: 0 for i in range(10)}
+            
+            # Prepare table data
+            for index, str_instance in enumerate(all_str_numbers, start=1):
+                str_number = str_instance.str_number  # Changed from str_instance.str_number to str_instance.number
+                digit_count = {i: str_number.count(str(i)) for i in range(10)}
+                
+                # Update total counts for each numeral
+                for digit, count in digit_count.items():
+                    numeral_counts[digit] += count
+                
+                row = {
+                    'index': index,
+                    'str_number': str_number,
+                    'row_data': [digit_count[i] if digit_count[i] != 0 else "" for i in range(10)],
+                }
+                table_data.append(row)
+            
+            # Convert numeral_counts to a list for template
+            numeral_totals = [numeral_counts[i] if numeral_counts[i] != 0 else "" for i in range(10)]
+    
+    return render(request, 'app2/v6.html', {
+        'company_name': company_name,
+        'company_names': company_names,
+        'assemblies': assemblies,
+        'table_data': table_data,
+        'numeral_totals': numeral_totals,
+        'numeral_range': numeral_range,
+    })
+
+def v7(request):
+    company_name = request.GET.get('company_name') or request.session.get('company_name')
+    if company_name:
+        request.session['company_name'] = company_name
+
+    companies = Company.objects.all()
+    company_names = [(company.name, company.name) for company in companies]
+    
+    # Initialize data structures
+    assemblies = []
+    table_data = []
+    numeral_totals = []
+    numeral_range = range(10)
+    
+    if company_name:
+        company = Company.objects.filter(name=company_name).first()
+        if company:
+            # Get assemblies with prefetched parts for left table
+            assemblies = Assembly.objects.filter(company=company)\
+                           .prefetch_related(
+                               Prefetch('parts', queryset=AssemblyPart.objects.all()),
+                               'str_numbers'
+                           )\
+                           .order_by('assembly_idd')
+            
+            # Prepare Str No. Count data for right table
+            all_str_numbers = StuNo.objects.filter(company=company)
+            numeral_counts = {i: 0 for i in range(10)}
+            
+            # Prepare table data for right table
+            for index, str_instance in enumerate(all_str_numbers, start=1):
+                str_number = str_instance.str_number
+                digit_count = {i: str_number.count(str(i)) for i in range(10)}
+                
+                # Update total counts for each numeral
+                for digit, count in digit_count.items():
+                    numeral_counts[digit] += count
+                
+                row = {
+                    'index': index,
+                    'str_number': str_number,
+                    'row_data': [digit_count[i] if digit_count[i] != 0 else "" for i in range(10)],
+                }
+                table_data.append(row)
+            
+            # Convert numeral_counts to a list for template
+            numeral_totals = [numeral_counts[i] if numeral_counts[i] != 0 else "" for i in range(10)]
+    
+    return render(request, 'app2/v7.html', {
+        'company_name': company_name,
+        'company_names': company_names,
+        'assemblies': assemblies,
+        'table_data': table_data,
+        'numeral_totals': numeral_totals,
+        'numeral_range': numeral_range,
+    })
+
+def v8(request):
+    company_name = request.GET.get('company_name') or request.session.get('company_name')
+    if company_name:
+        request.session['company_name'] = company_name
+
+    companies = Company.objects.all()
+    company_names = [(company.name, company.name) for company in companies]
+    
+    # Initialize data structures
+    assemblies = []
+    table_data = []
+    numeral_totals = []
+    numeral_range = range(10)
+    
+    if company_name:
+        company = Company.objects.filter(name=company_name).first()
+        if company:
+            # Get assemblies for left side
+            assemblies = Assembly.objects.filter(company=company)\
+                           .prefetch_related('parts')\
+                           .order_by('assembly_idd')
+            
+            # Prepare Str No. Count data for right side
+            all_str_numbers = StuNo.objects.filter(company=company)
+            numeral_counts = {i: 0 for i in range(10)}
+            
+            # Prepare table data for right table
+            for index, str_instance in enumerate(all_str_numbers, start=1):
+                str_number = str_instance.str_number
+                digit_count = {i: str_number.count(str(i)) for i in range(10)}
+                
+                # Update total counts for each numeral
+                for digit, count in digit_count.items():
+                    numeral_counts[digit] += count
+                
+                row = {
+                    'index': index,
+                    'str_number': str_number,
+                    'row_data': [digit_count[i] if digit_count[i] != 0 else "" for i in range(10)],
+                }
+                table_data.append(row)
+            
+            # Convert numeral_counts to a list for template
+            numeral_totals = [numeral_counts[i] if numeral_counts[i] != 0 else "" for i in range(10)]
+    
+    return render(request, 'app2/v8.html', {
+        'company_name': company_name,
+        'company_names': company_names,
+        'assemblies': assemblies,
+        'table_data': table_data,
+        'numeral_totals': numeral_totals,
+        'numeral_range': numeral_range,
+    })
+
+def tab2(request):
+    # Get the selected company from session
+    company_name = request.session.get('company_name')
+    company = get_object_or_404(Company, name=company_name)
+
+    # Fetch assemblies for the selected company
+    assemblies = Assembly.objects.filter(company=company).prefetch_related('parts').annotate(part_count=Count('parts')).order_by('assembly_idd')
+
+    # Retrieve the highlighted ID from the session
+    highlighted_id = request.session.pop('highlighted_id', None)
+
+    return render(request, 'app2/tab2.html', {
+        'assemblies': assemblies,
+        'highlighted_id': highlighted_id,
+        'company_name': company_name,
+        'company_names': [(c.name, c.name) for c in Company.objects.all()],
+    })
+
+    
+
+    
+def tab3(request):
+    # Get the company name from the GET request or session
+    company_name = request.GET.get('company_name') or request.session.get('company_name')
+    if company_name:
+        request.session['company_name'] = company_name
+
+    # Get all companies for the dropdown
+    companies = Company.objects.all()
+    company_names = [(company.name, company.name) for company in companies]
+
+    # Filter material orders based on the selected company
+    material_orders = []
+    if company_name:
+        company = get_object_or_404(Company, name=company_name)
+        material_orders = AssemblyPart.objects.filter(assembly__company=company)
+
+    return render(request, 'app2/tab3.html', {
+        'company_name': company_name,
+        'company_names': company_names,
+        'material_orders': material_orders,
+    })
+
+from collections import Counter
+from django.db.models import Count
+
+
+
+def tab4(request):
+    # Get the selected company name from request or session
+    company_name = request.GET.get('company_name') or request.session.get('company_name')
+    if company_name:
+        request.session['company_name'] = company_name
+
+    # Get all companies for dropdown
+    companies = Company.objects.all()
+    company_names = [(company.name, company.name) for company in companies]
+
+    # Filter StuNo based on the selected company
+    all_str_numbers = []
+    if company_name:
+        company = get_object_or_404(Company, name=company_name)
+        all_str_numbers = StuNo.objects.filter(company=company)
+
+    # Initialize counts for each numeral (0-9)
+    numeral_counts = {i: 0 for i in range(10)}
+
+    # Prepare table data
+    table_data = []
+    for index, str_instance in enumerate(all_str_numbers, start=1):
+        str_number = str_instance.str_number
+        digit_count = {i: str_number.count(str(i)) for i in range(10)}
+
+        # Update total counts for each numeral
+        for digit, count in digit_count.items():
+            numeral_counts[digit] += count
+
+        row = {
+            'index': index,
+            'str_number': str_number,
+            'row_data': [digit_count[i] if digit_count[i] != 0 else "" for i in range(10)],
+        }
+        table_data.append(row)
+
+    # Convert numeral_counts to a list for easier template rendering
+    numeral_totals = [numeral_counts[i] if numeral_counts[i] != 0 else "" for i in range(10)]
+
+    context = {
+        'table_data': table_data,
+        'numeral_totals': numeral_totals,
+        'numeral_range': range(10),
+        'company_name': company_name,
+        'company_names': company_names,
+    }
+
+    return render(request, 'app2/tab4.html', context)
+
+
+from .models import MaterialOrder2
+
+
+def tab5(request):
+    # Fetch active data (remaining quantity > 0)
+    active_data = MaterialOrder2.objects.filter(qty__gt=0).prefetch_related('str_numbers')
+    removed_data = DeletedMaterialOrder.objects.select_related('material_order')
+
+    return render(request, 'app2/tab5.html', {
+        'active_data': active_data,
+        'removed_data': removed_data,
+    })
+    
+    
+from django.conf import settings
+import os
+from .forms import UploadCutsheet
+
+def upload_cutsheet(request):
+    success_message = None
+
+    # Get the selected company name from GET or session
+    company_name = request.GET.get('company_name') or request.session.get('company_name')
+    if company_name:
+        request.session['company_name'] = company_name
+
+    # Retrieve all company names
+    companies = Company.objects.all()
+    company_names = [(company.name, company.name) for company in companies]
+
+    if request.method == 'POST':
+        form = UploadCutsheet(request.POST, request.FILES)
+        if form.is_valid():
+            pdf_file = form.cleaned_data['pdf_file']
+            pdf_name_without_extension = os.path.splitext(pdf_file.name)[0]
+
+            # Save cutsheet in a subfolder for selected company (optional)
+            if company_name:
+                target_folder = os.path.join(settings.MEDIA_ROOT, 'Catalog_Cutsheets', company_name, pdf_name_without_extension)
+            else:
+                target_folder = os.path.join(settings.MEDIA_ROOT, 'Catalog_Cutsheets', pdf_name_without_extension)
+
+            # Create the folder if it doesn't exist
+            os.makedirs(target_folder, exist_ok=True)
+
+            # Save the PDF in the target folder
+            file_path = os.path.join(target_folder, pdf_file.name)
+            with open(file_path, 'wb') as destination:
+                for chunk in pdf_file.chunks():
+                    destination.write(chunk)
+
+            success_message = 'Cutsheet uploaded successfully!'
+        else:
+            success_message = 'Invalid form submission. Please select a valid PDF file.'
+    else:
+        form = UploadCutsheet()
+
+    return render(request, 'app2/upload_cutsheet1.html', {
+        'form': form,
+        'success_message': success_message,
+        'company_name': company_name,
+        'company_names': company_names,
+    })
+
+
+from django.utils.timezone import now
+from django.utils import timezone
+from .models import DeletedMaterialOrder
+
+# this is for add now not for delete 
+def delete_material_order(request):
+    if request.method == "POST":
+        mn_number = request.POST.get('mn_number')
+        deleted_qty = request.POST.get('deleted_qty')
+        str_number_id = request.POST.get('str_number')
+
+        active_data = MaterialOrder2.objects.filter(qty__gt=0).prefetch_related('str_numbers')
+        removed_data = DeletedMaterialOrder.objects.select_related('material_order')
+
+        if not mn_number or not deleted_qty or not str_number_id:
+            return render(request, 'app2/tab5.html', {
+                'error_message': 'Invalid input. Please provide material number, quantity, and structure number.',
+                'active_data': active_data,
+                'removed_data': removed_data,
+            })
+
+        try:
+            deleted_qty = int(deleted_qty)
+        except ValueError:
+            return render(request, 'app2/tab5.html', {
+                'error_message': 'Invalid quantity entered.',
+                'active_data': active_data,
+                'removed_data': removed_data,
+            })
+
+        # Check if the material number exists
+        material_orders = MaterialOrder2.objects.filter(mn=mn_number).prefetch_related('str_numbers')
+        if not material_orders.exists():
+            return render(request, 'app2/tab5.html', {
+                'error_message': 'The material number does not exist in the database.',
+                'active_data': active_data,
+                'removed_data': removed_data,
+            })
+
+        for material_order in material_orders:
+            if material_order.qty >= deleted_qty:
+                material_order.qty -= deleted_qty
+                material_order.save()
+
+                deleted_order, created = DeletedMaterialOrder.objects.get_or_create(
+                    material_order=material_order,
+                    defaults={
+                        'mn': material_order.mn,
+                        'description': material_order.description,
+                        'unit': material_order.unit,
+                        'qty': deleted_qty,
+                        'deleted_at': timezone.now(),
+                    }
+                )
+
+                if not created:
+                    deleted_order.qty += deleted_qty
+                    deleted_order.save()
+
+                if material_order.qty == 0:
+                    material_order.delete()
+                break
+        else:
+            return render(request, 'app2/tab5.html', {
+                'error_message': 'Insufficient quantity to delete.',
+                'active_data': active_data,
+                'removed_data': removed_data,
+            })
+
+        return redirect('tab5')
+
+    return redirect('tab5')
+
+
+
+
+def c1(request):
+    return render(request,'app2/c1.html')
+
+from django.shortcuts import render, redirect
+from django.contrib import messages
+from .models import CreateHardware
+
+from collections import defaultdict
+
+def c2(request):
+    company_name = request.session.get('company_name')
+    company = get_object_or_404(Company, name=company_name)
+
+    if request.method == "POST":
+        name = request.POST.get('name')
+        type_of_hardware = request.POST.get('type_of_hardware')
+        selected_options = request.POST.getlist('selected_options')
+        csv_file = request.FILES.get('csv_file')
+
+        if not csv_file:
+            messages.error(request, "Please upload a CSV file for dimensions.")
+            return redirect('c2')
+
+        # Ensure CSV name matches hardware name
+        if not csv_file.name.lower().startswith(name.lower()):
+            messages.error(request, "CSV file name must match the hardware name.")
+            return redirect('c2')
+
+        hardware = CreateHardware.objects.create(
+            name=name,
+            type_of_hardware=type_of_hardware,
+            selected_options=",".join(selected_options) if selected_options else "",
+            company=company,
+            csv_file=csv_file
+        )
+
+        # Create corresponding GeneralCatalog entry
+        GeneralCatalog.objects.create(
+            name=name,
+            description=f"{type_of_hardware} - {hardware.selected_options}",
+            file=csv_file,
+            file_type='csv',
+            company=company,
+            uom='Inches'  # Assuming this is the unit from CreateHardware
+        )
+
+        messages.success(request, "Hardware and CSV uploaded successfully!")
+        return redirect('c2')
+
+    company_names = [(c.name, c.name) for c in Company.objects.all()]
+    all_hardwares = CreateHardware.objects.filter(company=company)
+    grouped_hardwares = defaultdict(list)
+    for hw in all_hardwares:
+        grouped_hardwares[hw.type_of_hardware].append(hw.name)
+
+    return render(request, 'app2/c2.html', {
+        'company_name': company_name,
+        'company_names': company_names,
+        'grouped_hardwares': dict(grouped_hardwares),
+    })
+    
+def hardware_form(request):
+    company_name = request.session.get('company_name')
+    company = get_object_or_404(Company, name=company_name)
+
+    if request.method == "POST":
+        name = request.POST.get('name', '').strip()
+        type_of_hardware = request.POST.get('type_of_hardware', '').strip()
+        csv_file = request.FILES.get('csv_file')
+        glb_file = request.FILES.get('glb_file')
+
+        # Basic validation
+        if not name:
+            messages.error(request, "Please enter a hardware name.")
+            return redirect('hardware_form')
+            
+        if not type_of_hardware:
+            messages.error(request, "Please select a hardware type.")
+            return redirect('hardware_form')
+
+        if not csv_file:
+            messages.error(request, "Please upload a CSV file.")
+            return redirect('hardware_form')
+
+        # Validate CSV file extension
+        if not csv_file.name.lower().endswith('.csv'):
+            messages.error(request, "Please upload a valid CSV file (must end with .csv).")
+            return redirect('hardware_form')
+            
+        # Validate GLB file extension if provided
+        if glb_file and not glb_file.name.lower().endswith('.glb'):
+            messages.error(request, "Please upload a valid GLB file (must end with .glb).")
+            return redirect('hardware_form')
+
+        # Check for existing hardware
+        existing_hardware = CreateHardware.objects.filter(
+            company=company,
+            type_of_hardware__iexact=type_of_hardware,
+            name__iexact=name
+        ).first()
+
+        if existing_hardware:
+            messages.error(request, 
+                f"Hardware with name '{name}' already exists in {type_of_hardware} category."
+            )
+            return redirect('hardware_form')
+
+        # Check if CSV filename already exists
+        existing_csv = CreateHardware.objects.filter(
+            company=company,
+            csv_file__iendswith=csv_file.name
+        ).first()
+
+        if existing_csv:
+            messages.error(request, 
+                f"CSV file with name '{csv_file.name}' is already uploaded."
+            )
+            return redirect('hardware_form')
+
+        # Create hardware entry
+        try:
+            hardware = CreateHardware.objects.create(
+                name=name,
+                type_of_hardware=type_of_hardware,
+                company=company,
+                csv_file=csv_file,
+                glb_file=glb_file
+            )
+
+            # Create corresponding GeneralCatalog entry
+            GeneralCatalog.objects.create(
+                name=name,
+                description=f"{type_of_hardware}",
+                file=csv_file,
+                glb_file=glb_file,
+                file_type='csv',
+                company=company,
+            )
+
+            # Add success message for General Catalog
+            messages.success(request, f"'{name}' has been saved successfully to General Catalog!")
+            return redirect('hardware_form')
+
+        except Exception as e:
+            messages.error(request, f"Error saving hardware: {str(e)}")
+            return redirect('hardware_form')
+
+    return render(request, 'app2/hardware_form.html', {
+        'company_name': company_name,
+    })
+
+def check_hardware_exists(request):
+    name = request.GET.get('name', '').strip()
+    hardware_type = request.GET.get('type', '').strip()
+    company_name = request.session.get('company_name')
+    
+    if not name or not hardware_type:
+        return JsonResponse({'exists': False, 'error': 'Missing parameters'})
+    
+    try:
+        company = Company.objects.get(name=company_name)
+        exists = CreateHardware.objects.filter(
+            company=company,
+            type_of_hardware__iexact=hardware_type,
+            name__iexact=name
+        ).exists()
+        
+        return JsonResponse({
+            'exists': exists,
+            'message': exists and f"Hardware '{name}' already exists in {hardware_type} category" or ""
+        })
+        
+    except Company.DoesNotExist:
+        return JsonResponse({'exists': False, 'error': 'Company not found'})
+    except Exception as e:
+        return JsonResponse({'exists': False, 'error': str(e)})
+    
+
+import csv
+import os
+from django.conf import settings
+from django.http import JsonResponse
+
+
+
+def get_subcategories_csv(request):
+    hardware_name = request.GET.get('hardware_name')
+    if not hardware_name:
+        return JsonResponse({'success': False, 'error': 'No hardware name provided'})
+
+    # Get the hardware from DB
+    hardware = get_object_or_404(CreateHardware, name=hardware_name)
+
+    # Ensure CSV file exists
+    if not hardware.csv_file:
+        return JsonResponse({'success': False, 'error': 'CSV file not uploaded for this hardware'})
+
+    file_path = hardware.csv_file.path
+
+    try:
+        rows = []
+        with open(file_path, newline='', encoding='utf-8-sig') as csvfile:
+            reader = csv.DictReader(csvfile)
+            for row in reader:
+                cleaned_row = {
+                    k.strip().lower().replace(" ", "_"): v.strip() if v else ""
+                    for k, v in row.items()
+                }
+                rows.append(cleaned_row)
+
+        if not rows:
+            return JsonResponse({'success': False, 'error': 'CSV is empty'})
+
+        return JsonResponse({'success': True, 'rows': rows})
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': f'Error reading CSV: {str(e)}'})
+
+
+
+def c3(request):
+    company_name = request.GET.get('company_name') or request.session.get('company_name')
+    if company_name:
+        request.session['company_name'] = company_name
+
+    companies = Company.objects.all()
+    company_names = [(company.name, company.name) for company in companies]
+    
+    return render(request,'app2/c3.html',{
+        'company_name': company_name,
+        'company_names': company_names
+    })
+
+def c4(request):
+    company_name = request.GET.get('company_name') or request.session.get('company_name')
+    if company_name:
+        request.session['company_name'] = company_name
+
+    companies = Company.objects.all()
+    company_names = [(company.name, company.name) for company in companies]
+    
+    return render(request,'app2/c4.html',{
+        'company_name': company_name,
+        'company_names': company_names
+    })
+
+def c5(request):
+    company_name = request.GET.get('company_name') or request.session.get('company_name')
+    if company_name:
+        request.session['company_name'] = company_name
+
+    companies = Company.objects.all()
+    company_names = [(company.name, company.name) for company in companies]
+    
+    return render(request,'app2/c5.html',{
+        'company_name': company_name,
+        'company_names': company_names
+    })
+
+def a1(request):
+    company_name = request.GET.get('company_name') or request.session.get('company_name')
+    if company_name:
+        request.session['company_name'] = company_name
+
+    companies = Company.objects.all()
+    company_names = [(company.name, company.name) for company in companies]
+
+    glb_models = GLBModel.objects.filter(company__name=company_name) if company_name else []
+
+    return render(request, 'app2/a1.html', {
+        'company_name': company_name,
+        'company_names': company_names,
+        'glb_models': glb_models,
+    })
+
+from django.shortcuts import redirect
+
+def add_glb_model(request):
+    if request.method == 'POST':
+        company_name = request.session.get('company_name')
+        if not company_name:
+            return redirect('a1')
+        
+        try:
+            company = Company.objects.get(name=company_name)
+            
+            # Get the unit value
+            unit = request.POST.get('unit', 'EA')
+            custom_unit = None
+            
+            # If custom unit is selected, get the custom unit value
+            if unit == 'CUSTOM':
+                custom_unit = request.POST.get('custom_unit', '').strip()
+                # If custom unit is provided, use it; otherwise, fall back to 'EA'
+                if not custom_unit:
+                    unit = 'EA'
+            
+            # Create the model with optional GLB file
+            GLBModel.objects.create(
+                name=request.POST.get('name'),
+                glb_file=request.FILES.get('glb_file'),  # This can be None
+                company=company,
+                strength=request.POST.get('strength', 0.0),
+                unit=unit,
+                custom_unit=custom_unit if unit == 'CUSTOM' else None
+            )
+            return redirect('a1')
+        except Company.DoesNotExist:
+            return redirect('a1')
+    
+    return render(request, 'app2/add_glb_model.html', {
+        'company_name': request.session.get('company_name'),
+        'units': GLBModel.UNITS
+    })
+
+from django.http import JsonResponse
+from .models import GLBModel
+import trimesh
+
+
+def extract_dimensions(glb_file_path):
+    mesh = trimesh.load(glb_file_path)
+    bounds = mesh.bounds  # returns [[min_x, min_y, min_z], [max_x, max_y, max_z]]
+    min_corner, max_corner = bounds
+    width = max_corner[0] - min_corner[0]
+    height = max_corner[1] - min_corner[1]
+    depth = max_corner[2] - min_corner[2]
+    return {'width': width, 'height': height, 'depth': depth}
+
+def compare_models(request):
+    model_ids = request.GET.getlist('models[]')  # Get list of model IDs
+    
+    if len(model_ids) < 2:
+        return JsonResponse({'error': 'Please select at least 2 models to compare.'}, status=400)
+    
+    try:
+        models = GLBModel.objects.filter(id__in=model_ids)
+        if len(models) != len(model_ids):
+            return JsonResponse({'error': 'One or more models not found.'}, status=404)
+    except ValueError:
+        return JsonResponse({'error': 'Invalid model ID.'}, status=400)
+
+    dimensions = []
+    for model in models:
+        try:
+            dims = extract_dimensions(model.glb_file.path)
+            dimensions.append({
+                'id': model.id,
+                'name': model.name,
+                'dimensions': dims,
+                'width': dims['width'],
+                'height': dims['height'],
+                'depth': dims['depth']
+            })
+        except Exception as e:
+            return JsonResponse({'error': f'Failed to process model {model.id}: {str(e)}'}, status=500)
+
+    # Calculate comparisons between all pairs
+    comparisons = []
+    for i in range(len(dimensions)):
+        for j in range(i+1, len(dimensions)):
+            comparison = {
+                'model1': dimensions[i]['name'],
+                'model2': dimensions[j]['name'],
+                'width_diff': abs(dimensions[i]['width'] - dimensions[j]['width']),
+                'height_diff': abs(dimensions[i]['height'] - dimensions[j]['height']),
+                'depth_diff': abs(dimensions[i]['depth'] - dimensions[j]['depth'])
+            }
+            comparisons.append(comparison)
+
+    return JsonResponse({
+        'models': dimensions,
+        'comparisons': comparisons
+    })
+
+
+def get_model_dimensions(request):
+    model_id = request.GET.get('model_id')
+    try:
+        model = GLBModel.objects.get(id=model_id)
+    except GLBModel.DoesNotExist:
+        return JsonResponse({'error': 'Model not found.'}, status=404)
+
+    file_path = model.glb_file.path
+
+    try:
+        mesh = trimesh.load(file_path)
+        bounding_box = mesh.bounding_box.extents  # gives width, height, length
+        width, height, length = bounding_box
+
+        return JsonResponse({
+            'width': round(width, 2),
+            'height': round(height, 2),
+            'length': round(length, 2),
+        })
+    except Exception as e:
+        return JsonResponse({'error': f'Failed to load GLB: {str(e)}'}, status=500)
+
+def a2(request):
+    company_name = request.GET.get('company_name') or request.session.get('company_name')
+    if company_name:
+        request.session['company_name'] = company_name
+
+    companies = Company.objects.all()
+    company_names = [(company.name, company.name) for company in companies]
+
+    glb_models = GLBModel.objects.filter(company__name=company_name) if company_name else []
+
+    return render(request, 'app2/a2.html', {
+        'company_name': company_name,
+        'company_names': company_names,
+        'glb_models': glb_models,
+    })
+
+def check_same_dimensions(request):
+    model1_id = request.GET.get('model1')
+    model2_id = request.GET.get('model2')
+
+    try:
+        model1 = GLBModel.objects.get(id=model1_id)
+        model2 = GLBModel.objects.get(id=model2_id)
+    except GLBModel.DoesNotExist:
+        return JsonResponse({'error': 'One or both models not found.'}, status=404)
+
+    # Check if both models have GLB files
+    if not model1.glb_file or not model2.glb_file:
+        return JsonResponse({
+            'error': 'One or both models do not have GLB files for dimension comparison.',
+            'model1_has_glb': bool(model1.glb_file),
+            'model2_has_glb': bool(model2.glb_file)
+        }, status=400)
+
+    dims1 = extract_dimensions(model1.glb_file.path)
+    dims2 = extract_dimensions(model2.glb_file.path)
+
+    is_same = dims1 == dims2
+
+    return JsonResponse({
+        'model1_dimensions': dims1,
+        'model2_dimensions': dims2,
+        'is_same': is_same,
+    })
+    
+    
+def a3(request):
+    company_name = request.GET.get('company_name') or request.session.get('company_name')
+    if company_name:
+        request.session['company_name'] = company_name
+
+    companies = Company.objects.all()
+    company_names = [(company.name, company.name) for company in companies]
+    
+    # Get GLB models for the selected company
+    glb_models = []
+    if company_name:
+        glb_models = GLBModel.objects.filter(company__name=company_name)
+
+    return render(request, 'app2/a3.html', {
+        'company_name': company_name,
+        'company_names': company_names,
+        'glb_models': glb_models,
+    })
+    
+def check_strength(request):
+    if request.method == 'POST':
+        model_ids = request.POST.getlist('model_ids[]')
+        input_tension = float(request.POST.get('input_tension', 0))
+        
+        try:
+            models = GLBModel.objects.filter(id__in=model_ids)
+            
+            # Find the minimum strength value (the weakest link)
+            min_strength = min(model.strength for model in models) if models else 0
+            
+            # Compare input tension directly to the minimum strength
+            passed = input_tension <= min_strength
+            
+            # Get the unit from the first model (assuming all models have same unit)
+            unit = models.first().get_unit_display() if models else ""
+            
+            return JsonResponse({
+                'passed': passed,
+                'min_strength': min_strength,  # Changed from total_strength to min_strength
+                'input_tension': input_tension,
+                'unit': unit,
+                'message': 'Part passes' if passed else 'Part fails'
+            })
+        except Exception as e:
+            return JsonResponse({'error': str(e)}, status=400)
+    
+    return JsonResponse({'error': 'Invalid request'}, status=400)
+
+def a4(request):
+    company_name = request.GET.get('company_name') or request.session.get('company_name')
+    if company_name:
+        request.session['company_name'] = company_name
+
+    companies = Company.objects.all()
+    company_names = [(company.name, company.name) for company in companies]
+    return render(request,'app2/a4.html',{
+        'company_name': company_name,
+        'company_names': company_names
+    })
+
+def a5(request):
+    company_name = request.GET.get('company_name') or request.session.get('company_name')
+    if company_name:
+        request.session['company_name'] = company_name
+
+    companies = Company.objects.all()
+    company_names = [(company.name, company.name) for company in companies]
+    return render(request,'app2/a5.html',{
+        'company_name': company_name,
+        'company_names': company_names
+    })
+
+
+from django.shortcuts import render, redirect
+from .models import StuNo, MaterialOrder1,Assembly,AssemblyPart
+from django.db import IntegrityError
+from django.http import JsonResponse
+from django.contrib import messages
+from django.core.exceptions import ValidationError
+
+
+def add_str(request):
+    if request.method == 'POST':
+        str_number = request.POST.get('str_number')
+        company_name = request.session.get('company_name')  # Retrieve company from session
+
+        if not company_name:
+            return JsonResponse({'success': False, 'message': 'No company selected.'})
+
+        company = get_object_or_404(Company, name=company_name)  # Fetch company object
+
+        if str_number:
+            try:
+                # Check if the structure number already exists for this company
+                if StuNo.objects.filter(str_number=str_number, company=company).exists():
+                    return JsonResponse({'success': False, 'message': 'Structure number already exists for this company.'})
+
+                # Create and associate the structure number with the company
+                StuNo.objects.create(str_number=str_number, company=company)
+                return JsonResponse({'success': True, 'message': 'Structure number added successfully.'})
+            except Exception as e:
+                return JsonResponse({'success': False, 'message': 'Error adding structure number.'})
+        else:
+            return JsonResponse({'success': False, 'message': 'No structure number provided.'})
+    
+    return redirect('get_material')
+
+from django.template.defaultfilters import filesizeformat
+
+def add_material(request):
+    company_name = request.session.get('company_name')
+    company = get_object_or_404(Company, name=company_name)
+    
+    # Get unique assemblies with files
+    all_assemblies = Assembly.objects.filter(company=company).exclude(assembly_file__exact='')
+    unique_assemblies = {}
+    for assembly in all_assemblies:
+        if assembly.assembly_file.name not in unique_assemblies:
+            unique_assemblies[assembly.assembly_file.name] = assembly
+    existing_assemblies = list(unique_assemblies.values())
+    
+    assemblies_data = AssemblyData.objects.filter(company=company)
+
+    if request.method == 'POST':
+        use_existing_assembly = request.POST.get('use_existing_assembly') == 'yes'
+        assembly_data_id = request.POST.get('assembly_data')  # Get selected AssemblyData
+
+        if use_existing_assembly:
+            existing_assembly_id = request.POST.get('existing_assembly')
+            if not existing_assembly_id:
+                error_message = "Please select an existing assembly file."
+                return render_with_error(request, company, existing_assemblies, error_message, assemblies_data)
+                
+            assembly = get_object_or_404(Assembly, assembly_idd=existing_assembly_id, company=company)
+            str_numbers = request.POST.getlist('str_number')
+
+            # Get new values from the form
+            new_assembly_category = request.POST.get('assembly_category')  # Get from form
+            new_dw_no = request.POST.get('dwg_no')  # Required field
+            new_type_description = request.POST.get('description')  # Required field
+            new_total = request.POST.get('total')  # Required field
+
+            # Validate that all required fields are provided
+            if not new_assembly_category or not new_dw_no or not new_type_description or not new_total:
+                error_message = "All fields are required."
+                return render_with_error(request, company, existing_assemblies, error_message, assemblies_data)
+
+            try:
+                # Create new assembly with new values
+                new_assembly = Assembly.objects.create(
+                    assembly_category=new_assembly_category,  # Use the new category from the form
+                    dwg_no=new_dw_no,
+                    type_description=new_type_description,
+                    total=int(new_total),  # Ensure total is an integer
+                    company=company,
+                    assembly_file=assembly.assembly_file,  # Reference the existing file
+                    assembly_data_id=assembly_data_id  # Set the AssemblyData relation
+                )
+                new_assembly.str_numbers.set(str_numbers)
+                return redirect('get_material')
+            except IntegrityError:
+                error_message = "An error occurred while creating the assembly. Please ensure all fields are correct."
+                return render_with_error(request, company, existing_assemblies, error_message, assemblies_data)
+        else:
+            # Handle the case for creating a new assembly without using existing
+            assembly_category = request.POST.get('assembly_category')
+            dwg_no = request.POST.get('dwg_no')
+            description = request.POST.get('description')
+            total = request.POST.get('total')
+            assembly_file = request.FILES.get('assembly_file')
+
+            # Validate that all required fields are provided
+            if not assembly_category or not dwg_no or not description or not total:
+                error_message = "All fields are required."
+                return render_with_error(request, company, existing_assemblies, error_message, assemblies_data)
+
+            # Validate file if provided
+            if assembly_file:
+                # Check if file with same name already exists
+                if any(assembly_file.name == a.assembly_file.name for a in existing_assemblies):
+                    error_message = f"A file with the name '{assembly_file.name}' already exists."
+                    return render_with_error(request, company, existing_assemblies, error_message)
+                    
+                # Validate file type
+                valid_extensions = ['.pdf', '.xlsx', '.xls']
+                ext = os.path.splitext(assembly_file.name)[1].lower()
+                if ext not in valid_extensions:
+                    error_message = f"Invalid file type ({ext}). Only PDF and Excel files are allowed."
+                    return render_with_error(request, company, existing_assemblies, error_message)
+                
+                # Validate file size
+                if assembly_file.size > 10 * 1024 * 1024:
+                    error_message = f"File too large ({filesizeformat(assembly_file.size)}). Maximum size is 10MB."
+                    return render_with_error(request, company, existing_assemblies, error_message)
+
+            total = int(total) if total and total.isdigit() else 0
+            str_numbers = request.POST.getlist('str_number')
+
+            # Check for duplicate assembly (only when creating new)
+            if not use_existing_assembly and Assembly.objects.filter(
+                company=company,
+                assembly_category=assembly_category,
+                dwg_no=dwg_no,
+                type_description=description,
+                assembly_file__isnull=not bool(assembly_file)
+            ).exists():
+                error_message = "An assembly with these details already exists."
+                return render_with_error(request, company, existing_assemblies, error_message)
+
+            try:
+                assembly = Assembly.objects.create(
+                    assembly_category=assembly_category,
+                    dwg_no=dwg_no,
+                    type_description=description,
+                    total=total,
+                    company=company,
+                    assembly_file=assembly_file,
+                    assembly_data_id=assembly_data_id  # Set the AssemblyData relation
+                )
+                assembly.str_numbers.set(str_numbers)
+                return redirect('get_material')
+            except IntegrityError:
+                error_message = "An error occurred. Please try again."
+                return render_with_error(request, company, existing_assemblies, error_message, assemblies_data)
+
+    stu_numbers = StuNo.objects.filter(company=company)
+    return render(request, 'app2/add_material.html', {
+        'stu_numbers': stu_numbers,
+        'company_name': company_name,
+        'company_names': [(c.name, c.name) for c in Company.objects.all()],
+        'existing_assemblies': existing_assemblies,
+        'assemblies_data': assemblies_data,  # Add to context
+
+    })
+
+def render_with_error(request, company, existing_assemblies, error_message,assemblies_data):
+    stu_numbers = StuNo.objects.filter(company=company)
+    return render(
+        request, 'app2/add_material.html',
+        {
+            'error_message': error_message,
+            'stu_numbers': stu_numbers,
+            'company_name': company.name,
+            'company_names': [(c.name, c.name) for c in Company.objects.all()],
+            'existing_assemblies': existing_assemblies,
+            'assemblies_data': assemblies_data,  # Add to context
+
+        }
+    )
+    
+
+
+
+
+from django.shortcuts import render, get_object_or_404
+
+def get_material(request):
+    company_name = request.session.get('company_name')
+    company = get_object_or_404(Company, name=company_name)
+
+    assemblies = Assembly.objects.filter(company=company)
+    assembly_data = [{
+        'assembly': a,
+        'related_str_no': a.str_numbers.all(),
+        'has_file': bool(a.assembly_file)  # Add this field
+    } for a in assemblies]
+
+    return render(request, 'app2/get_material.html', {
+        'assembly_data': assembly_data,
+        'company_name': company_name,
+        'company_names': [(c.name, c.name) for c in Company.objects.all()],
+    })
+
+def edit_material(request, pk):
+    company_name = request.session.get('company_name')
+    company = get_object_or_404(Company, name=company_name)
+    assembly = get_object_or_404(Assembly, assembly_idd=pk, company=company)
+    
+    # Get unique existing assemblies excluding current one
+    all_assemblies = Assembly.objects.filter(company=company).exclude(assembly_file__exact='').exclude(pk=assembly.pk)
+    unique_assemblies = {}
+    for a in all_assemblies:
+        if a.assembly_file.name not in unique_assemblies:
+            unique_assemblies[a.assembly_file.name] = a
+    existing_assemblies = list(unique_assemblies.values())
+    
+    assemblies_data = AssemblyData.objects.filter(company=company)
+
+    if request.method == 'POST':
+        use_existing_file = request.POST.get('use_existing_file') == 'yes'
+        assembly.assembly_data_id = request.POST.get('assembly_data')  # Update AssemblyData relation
+
+        
+        if use_existing_file:
+            existing_assembly_id = request.POST.get('existing_assembly')
+            if existing_assembly_id:
+                existing_assembly = get_object_or_404(Assembly, assembly_idd=existing_assembly_id, company=company)
+                
+                # Don't delete the old file if it's the same as the new one
+                if assembly.assembly_file.name != existing_assembly.assembly_file.name:
+                    if assembly.assembly_file:
+                        assembly.assembly_file.delete()
+                
+                # Reference the existing file without creating a copy
+                assembly.assembly_file = existing_assembly.assembly_file.name
+                # Prevent future deletion
+                assembly.assembly_file.storage.delete = lambda name: None
+
+        else:
+            new_file = request.FILES.get('assembly_file')
+            if new_file:
+                # Check if file with same name already exists
+                if any(new_file.name == a.assembly_file.name for a in existing_assemblies):
+                    error_message = f"A file with the name '{new_file.name}' already exists."
+                    return render_with_edit_error(request, company, assembly, existing_assemblies, error_message,assemblies_data)
+                
+                # Validate file type
+                valid_extensions = ['.pdf', '.xlsx', '.xls']
+                ext = os.path.splitext(new_file.name)[1].lower()
+                if ext not in valid_extensions:
+                    error_message = f"Invalid file type ({ext}). Only PDF and Excel files are allowed."
+                    return render_with_edit_error(request, company, assembly, existing_assemblies, error_message,assemblies_data)
+                
+                # Validate file size
+                if new_file.size > 10 * 1024 * 1024:
+                    error_message = f"File too large ({filesizeformat(new_file.size)}). Maximum size is 10MB."
+                    return render_with_edit_error(request, company, assembly, existing_assemblies, error_message,assemblies_data)
+                
+                # Delete old file if it exists
+                if assembly.assembly_file:
+                    assembly.assembly_file.delete()
+                assembly.assembly_file = new_file
+
+        # Update other fields
+        assembly.assembly_category = request.POST.get('assembly_category', assembly.assembly_category)
+        assembly.dwg_no = request.POST.get('dwg_no', assembly.dwg_no)
+        assembly.type_description = request.POST.get('type_description', assembly.type_description)
+        
+        total = request.POST.get('total')
+        assembly.total = int(total) if total and total.isdigit() else assembly.total
+        
+        str_number_ids = request.POST.getlist('str_number')
+
+        try:
+            assembly.save()
+            str_number_ids = list(map(int, str_number_ids))
+            assembly.str_numbers.set(str_number_ids)
+            return redirect('get_material')
+        except IntegrityError:
+            error_message = "An error occurred while saving the assembly."
+            return render_with_edit_error(request, company, assembly, existing_assemblies, error_message,assemblies_data)
+
+    stu_numbers = StuNo.objects.all()
+    return render(request, 'app2/edit_material.html', {
+        'assembly': assembly,
+        'stu_numbers': stu_numbers,
+        'company_name': company_name,
+        'company_names': [(c.name, c.name) for c in Company.objects.all()],
+        'existing_assemblies': existing_assemblies,
+        'assemblies_data': assemblies_data,  # Add to context
+
+    })
+    
+    
+def render_with_edit_error(request, company, assembly, existing_assemblies, error_message,assemblies_data):
+    stu_numbers = StuNo.objects.all()
+    return render(request, 'app2/edit_material.html', {
+        'assembly': assembly,
+        'stu_numbers': stu_numbers,
+        'company_name': company.name,
+        'company_names': [(c.name, c.name) for c in Company.objects.all()],
+        'existing_assemblies': existing_assemblies,
+        'assemblies_data': assemblies_data,  # Add to context
+        'error_message': error_message
+    })
+
+
+    
+def delete_material(request, pk):
+    # Fetch the assembly to delete
+    assembly = get_object_or_404(Assembly, pk=pk)
+
+    # Delete the assembly
+    assembly.delete()
+
+    return redirect('get_material')  # Redirect to the list page
+
+
+
+
+
+from django.shortcuts import render, redirect
+from django.db import IntegrityError
+from .models import MaterialOrder1, StuNo
+
+def edit_assembly_part(request, part_id):
+    # Get the selected company from session
+    company_name = request.session.get('company_name')
+    company = get_object_or_404(Company, name=company_name)
+
+    # Get the assembly part, ensuring it belongs to the selected company's assembly
+    assembly_part = get_object_or_404(AssemblyPart, id=part_id, assembly__company=company)
+    catalogs = PartCatalog.objects.filter(company=company)
+
+    if request.method == 'POST':
+        action = request.POST.get('action')
+        use_existing = request.POST.get('use_existing') == 'yes'
+        selected_catalog_id = request.POST.get('catalog_entry')
+        part_number = request.POST.get('part_number')
+        part_description = request.POST.get('part_description')
+        count = int(request.POST.get('count', 0)) if request.POST.get('count', '').isdigit() else 0
+        item = request.POST.get('item')
+
+        unit = request.POST.get('unit')
+        if unit == 'CUSTOM':
+            custom_unit = request.POST.get('custom_unit', '').strip()
+            unit = custom_unit if custom_unit else 'CUSTOM'
+
+        qty = int(request.POST.get('qty', 0)) if request.POST.get('qty', '').isdigit() else 0
+        no_of_assemblies = int(request.POST.get('no_of_assemblies', 0)) if request.POST.get('no_of_assemblies', '').isdigit() else 0
+        assembly_total = qty * no_of_assemblies
+
+        # Determine catalog entry logic
+        catalog_entry = None
+        if use_existing and selected_catalog_id:
+            catalog_entry = get_object_or_404(PartCatalog, id=selected_catalog_id)
+            part_number = catalog_entry.part_number
+            part_description = catalog_entry.part_description  # Auto-populate description from catalog
+        elif action == 'save_and_add':  # Save part number to catalog
+            catalog_entry, created = PartCatalog.objects.get_or_create(
+                part_number=part_number,
+                company=company,
+                defaults={'part_description': part_description}
+            )
+            if not created and part_description:  # Update description if catalog exists but description is provided
+                catalog_entry.part_description = part_description
+                catalog_entry.save()
+
+        # Update assembly part
+        assembly_part.part_number = part_number
+        assembly_part.catalog_entry = catalog_entry
+        assembly_part.part_description = part_description
+        assembly_part.count = count
+        assembly_part.item = item
+        assembly_part.unit = unit
+        assembly_part.qty = qty
+        assembly_part.no_of_assemblies = no_of_assemblies
+        assembly_part.assembly_total = assembly_total
+
+        # Handle cutsheet upload
+        cutsheet = request.FILES.get('cutsheet')
+        if cutsheet:
+            # Save the uploaded file first
+            assembly_part.cutsheet = cutsheet
+            assembly_part.save()
+            
+            # Then save to catalog with proper naming
+            if not assembly_part.save_cutsheet_to_catalog(cutsheet):
+                messages.warning(request, "Cutsheet was saved but could not be added to catalog")
+
+        # Try to fetch from catalog if no file was uploaded
+        if not cutsheet and not assembly_part.cutsheet:
+            if not assembly_part.fetch_and_save_cutsheets():
+                messages.info(request, "No cutsheet found in catalog for this part number")
+
+        try:
+            assembly_part.save()
+            
+            # Save cutsheet to catalog if it exists (either uploaded or fetched)
+            if assembly_part.cutsheet and not cutsheet:  # Only if not already handled above
+                assembly_part.save_cutsheet_to_catalog()
+                
+            request.session['highlighted_id'] = assembly_part.assembly.assembly_idd
+            return redirect('tab2')
+        except IntegrityError:
+            error_message = "An error occurred while saving the part."
+            return render(request, 'app2/edit_assembly_part.html', {
+                'assembly_part': assembly_part,
+                'company_name': company_name,
+                'catalogs': catalogs,
+                'error_message': error_message
+            })
+
+    return render(request, 'app2/edit_assembly_part.html', {
+        'assembly_part': assembly_part,
+        'company_name': company_name,
+        'company_names': [(c.name, c.name) for c in Company.objects.all()],
+        'catalogs': catalogs
+    })
+
+
+
+
+
+
+
+from django.shortcuts import render, redirect, get_object_or_404
+from django.contrib import messages
+from django.db import IntegrityError
+from .models import Assembly, AssemblyPart, PartCatalog, GeneralCatalog, CutsheetCatalog, Company
+from django.core.files.base import ContentFile
+from io import BytesIO
+from reportlab.pdfgen import canvas
+from reportlab.lib.pagesizes import letter
+from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.platypus import Paragraph, SimpleDocTemplate, Table, TableStyle
+from reportlab.lib import colors
+import os
+from django.conf import settings
+from django.core.files import File
+
+def generate_assembly_part_pdf(assembly_part):
+    buffer = BytesIO()
+    doc = SimpleDocTemplate(buffer, pagesize=letter)
+    
+    elements = []
+    styles = getSampleStyleSheet()
+    
+    # Title
+    title_style = ParagraphStyle(
+        'Title',
+        parent=styles['Heading1'],
+        alignment=1,
+        spaceAfter=20
+    )
+    elements.append(Paragraph(f"Assembly Part: {assembly_part.part_number}", title_style))
+    
+    # Part details
+    data = [
+        ["Part Number:", assembly_part.part_number],
+        ["Description:", assembly_part.part_description],
+        ["Count:", str(assembly_part.count)],
+        ["Item:", assembly_part.item or "-"],
+        ["Unit:", assembly_part.unit],
+        ["Quantity:", str(assembly_part.qty)],
+        ["No. of Assemblies:", str(assembly_part.no_of_assemblies)],
+        ["Assembly Total:", str(assembly_part.assembly_total)],
+    ]
+    
+    table = Table(data, colWidths=[150, 350])
+    table.setStyle(TableStyle([
+        ('FONTNAME', (0, 0), (-1, -1), 'Helvetica'),
+        ('FONTSIZE', (0, 0), (-1, -1), 10),
+        ('BOTTOMPADDING', (0, 0), (-1, -1), 12),
+        ('GRID', (0, 0), (-1, -1), 1, colors.black),
+    ]))
+    
+    elements.append(table)
+    doc.build(elements)
+    
+    pdf = buffer.getvalue()
+    buffer.close()
+    return pdf
+
+def add_assembly_part(request, assembly_idd):
+    company_name = request.session.get('company_name')
+    company = get_object_or_404(Company, name=company_name)
+    assembly = get_object_or_404(Assembly, assembly_idd=assembly_idd, company=company)
+    catalogs = PartCatalog.objects.filter(company=company)
+
+    if request.method == 'POST':
+        action = request.POST.get('action')
+        use_existing = request.POST.get('use_existing') == 'yes'
+        selected_catalog_id = request.POST.get('catalog_entry')
+        part_number = request.POST.get('part_number', '').strip()
+        part_description = request.POST.get('part_description', '').strip()
+        count = int(request.POST.get('count', 0)) if request.POST.get('count', '').isdigit() else 0
+        item = request.POST.get('item', '').strip()
+
+        # Initialize variables
+        catalog_entry = None
+        save_to_catalog = False
+
+        # Handle catalog selection logic
+        if use_existing and selected_catalog_id:
+            try:
+                catalog_entry = PartCatalog.objects.get(id=selected_catalog_id, company=company)
+                part_number = catalog_entry.part_number
+                part_description = catalog_entry.part_description or part_description
+                # Set save_to_catalog to True even for existing parts
+                save_to_catalog = True if request.POST.get('catalog_type') else False
+            except PartCatalog.DoesNotExist:
+                messages.error(request, "Selected catalog entry not found")
+                return redirect('add_assembly_part', assembly_idd=assembly_idd)
+        elif action == 'save_and_add':
+            if not part_number:
+                messages.error(request, "Part number is required when not using existing catalog")
+                return render(request, 'app2/add_assembly_part.html', {
+                    'assembly': assembly,
+                    'total': assembly.total,
+                    'company_name': company_name,
+                    'company_names': [(c.name, c.name) for c in Company.objects.all()],
+                    'catalogs': catalogs,
+                })
+            
+            # Only create new catalog entry if we're saving to catalog
+            if request.POST.get('catalog_type'):
+                catalog_entry, created = PartCatalog.objects.get_or_create(
+                    part_number=part_number,
+                    company=company,
+                    defaults={'part_description': part_description}
+                )
+                if not created and part_description:
+                    catalog_entry.part_description = part_description
+                    catalog_entry.save()
+                save_to_catalog = True
+
+        # Create the assembly part
+        try:
+            assembly_part = AssemblyPart(
+                assembly=assembly,
+                company=company,
+                part_number=part_number,
+                part_description=part_description,
+                count=count,
+                item=item,
+                unit=request.POST.get('unit', 'EA'),
+                qty=int(request.POST.get('qty', 0)),
+                no_of_assemblies=int(request.POST.get('no_of_assemblies', 0)),
+                assembly_total=int(request.POST.get('qty', 0)) * int(request.POST.get('no_of_assemblies', 0)),
+                catalog_entry=catalog_entry if action == 'save_and_add' else None
+            )
+            assembly_part.full_clean()  # Validate model fields
+            assembly_part.save()
+
+            # Handle cutsheet
+            cutsheet = request.FILES.get('cutsheet')
+            if cutsheet:
+                assembly_part.cutsheet = cutsheet
+                assembly_part.save()
+                if not assembly_part.save_cutsheet_to_catalog(cutsheet):
+                    messages.warning(request, "Cutsheet saved but couldn't copy to catalog folder")
+            elif not assembly_part.fetch_and_save_cutsheets():
+                messages.info(request, "No cutsheet found in catalog for this part number")
+
+            # Save to General/Cutsheet Catalog if requested (now works for both new and existing parts)
+            if request.POST.get('catalog_type'):
+                catalog_type = request.POST['catalog_type']
+                try:
+                    pdf_content = generate_assembly_part_pdf(assembly_part)
+                    pdf_file = ContentFile(pdf_content, name=f"{part_number}.pdf")
+                    
+                    if catalog_type == 'general':
+                        # Check if entry already exists
+                        existing = GeneralCatalog.objects.filter(part_no=part_number, company=company).first()
+                        if existing:
+                            existing.file = pdf_file
+                            existing.save()
+                            messages.success(request, "Updated existing General Catalog entry")
+                        else:
+                            GeneralCatalog.objects.create(
+                                part_no=part_number,
+                                name=part_description[:255],
+                                description=part_description,
+                                manufacturer="",
+                                uom=assembly_part.unit,
+                                file=pdf_file,
+                                file_type='pdf',
+                                company=company
+                            )
+                            messages.success(request, "Part saved to General Catalog as PDF")
+                    elif catalog_type == 'cutsheet':
+                        # Check if entry already exists
+                        existing = CutsheetCatalog.objects.filter(part_no=part_number, company=company).first()
+                        if existing:
+                            existing.file = pdf_file
+                            existing.save()
+                            messages.success(request, "Updated existing Cutsheet Catalog entry")
+                        else:
+                            CutsheetCatalog.objects.create(
+                                part_no=part_number,
+                                name=part_description[:255],
+                                drawing_no=part_number,
+                                file=pdf_file,
+                                file_type='pdf',
+                                company=company
+                            )
+                            messages.success(request, "Part saved to Cutsheet Catalog as PDF")
+                except Exception as e:
+                    messages.error(request, f"Failed to save to catalog: {str(e)}")
+
+            request.session['highlighted_id'] = str(assembly.assembly_idd)
+            return redirect('tab2')
+
+        except ValidationError as e:
+            messages.error(request, f"Validation error: {', '.join(e.messages)}")
+        except IntegrityError as e:
+            messages.error(request, f"Database error: {str(e)}")
+        
+        return render(request, 'app2/add_assembly_part.html', {
+            'assembly': assembly,
+            'total': assembly.total,
+            'company_name': company_name,
+            'company_names': [(c.name, c.name) for c in Company.objects.all()],
+            'catalogs': catalogs,
+        })
+
+    return render(request, 'app2/add_assembly_part.html', {
+        'assembly': assembly,
+        'total': assembly.total,
+        'company_name': company_name,
+        'company_names': [(c.name, c.name) for c in Company.objects.all()],
+        'catalogs': catalogs,
+    })
+
+
+def clear_highlight(request, assembly_idd):
+    request.session.pop('highlighted_id', None)  # Clear the highlight session
+    return redirect('tab2')
+
+from django.shortcuts import render, redirect
+from .forms import AssemblyForm
+from .models import AssemblyData,SelectedHardware
+from django.core.files.base import ContentFile
+import base64
+from .forms import *
+
+def add_3d_model(request):
+    """View to add new 3D model assembly"""
+    company_name = request.session.get('company_name')
+    company = get_object_or_404(Company, name=company_name) if company_name else None
+    
+    if request.method == 'POST':
+        form = Assembly3DModelForm(request.POST, request.FILES, company=company)
+        if form.is_valid():
+            assembly_3d_model = form.save()
+            
+            # Optionally create or update SelectedHardware entry
+            hardware, created = SelectedHardware.objects.get_or_create(
+                name=assembly_3d_model.name,
+                defaults={
+                    'part_type': assembly_3d_model.part_type,
+                    'assembly_3d_model': assembly_3d_model
+                }
+            )
+            
+            if not created:
+                hardware.assembly_3d_model = assembly_3d_model
+                hardware.save()
+            
+            messages.success(request, '3D model added successfully!')
+            return redirect('c1')
+        else:
+            # Show specific error message for duplicates
+            duplicate_error = any(
+                'already exists' in str(error) 
+                for field_errors in form.errors.values() 
+                for error in field_errors
+            )
+            if duplicate_error:
+                messages.error(request, 'A 3D model with this name and part type combination already exists. Please use different values.')
+            else:
+                messages.error(request, 'Please correct the errors below.')
+    else:
+        form = Assembly3DModelForm(company=company)
+    
+    return render(request, 'app2/add_3d_model.html', {
+        'form': form,
+        'company_name': company_name,
+        'company_names': [(c.name, c.name) for c in Company.objects.all()],
+    })
+
+def get_3d_models_by_type(request):
+    """API endpoint to get 3D models by part type for current company"""
+    company_name = request.session.get('company_name')
+    part_type = request.GET.get('part_type')
+    
+    if not company_name or not part_type:
+        return JsonResponse({'success': False, 'error': 'Missing parameters'})
+    
+    company = get_object_or_404(Company, name=company_name)
+    models = Assembly3DModel.objects.filter(company=company, part_type=part_type)
+    
+    data = []
+    for model in models:
+        data.append({
+            'id': model.id,
+            'name': model.name,
+            'model_url': model.glb_file.url if model.glb_file else None,
+            'dimensions': {
+                'length': model.length,
+                'height': model.height,
+                'width': model.width,
+                'j_dimension': model.j_dimension,
+                'radius': model.radius,
+                'diameter': model.diameter,
+                'b_dimension': model.b_dimension,
+                'f_dimension': model.f_dimension,
+                'pd_dimension': model.pd_dimension,
+                'd_dimension': model.d_dimension,
+                'c_dimension': model.c_dimension,
+                'bd_dimension': model.bd_dimension,
+                't_diameter': model.t_diameter,
+                't_dimension': model.t_dimension,
+                's_dimension': model.s_dimension,
+                's_diameter': model.s_diameter,
+                'bd_diameter': model.bd_diameter,
+            }
+        })
+    
+    return JsonResponse({'success': True, 'models': data})
+
+
+from rest_framework.views import APIView
+from rest_framework.response import Response
+from rest_framework import status
+from django.core.files.uploadedfile import UploadedFile
+from .models import Assembly3DModel, Company
+
+class BulkUploadGLB(APIView):
+    """
+    API view for bulk uploading GLB files to create Assembly3DModel instances.
+    Expects:
+    - 'glb_files': A list of GLB files (multipart/form-data)
+    - 'part_type': The part type (from PART_TYPE_CHOICES)
+    - 'company': The company ID (integer)
+    For each file, the model name will be derived from the filename (without extension).
+    Dimensions can be added later via update if needed.
+    """
+    
+    def post(self, request):
+        files = request.FILES.getlist('glb_files')
+        part_type = request.data.get('part_type')
+        company_id = request.data.get('company')
+        
+        if not files:
+            return Response({'error': 'No GLB files provided'}, status=status.HTTP_400_BAD_REQUEST)
+        
+        if not part_type or part_type not in dict(Assembly3DModel.PART_TYPE_CHOICES):
+            return Response({'error': 'Invalid or missing part_type'}, status=status.HTTP_400_BAD_REQUEST)
+        
+        try:
+            company = Company.objects.get(id=company_id)
+        except Company.DoesNotExist:
+            return Response({'error': 'Company not found'}, status=status.HTTP_400_BAD_REQUEST)
+        
+        created_instances = []
+        errors = []
+        
+        for file in files:
+            # Check file size (optional, but good practice)
+            if file.size > 50 * 1024 * 1024:  # 50 MB limit per file
+                errors.append(f"File {file.name} exceeds 50 MB limit")
+                continue
+            
+            # Derive name from filename (remove extension)
+            name = file.name.rsplit('.', 1)[0] if '.' in file.name else file.name
+            
+            # Check for uniqueness (based on unique_together)
+            if Assembly3DModel.objects.filter(name=name, company=company, part_type=part_type).exists():
+                errors.append(f"Duplicate found for {name} - skipped")
+                continue
+            
+            try:
+                # Create and save instance
+                instance = Assembly3DModel(
+                    name=name,
+                    part_type=part_type,
+                    company=company,
+                    glb_file=file
+                )
+                instance.save()
+                created_instances.append({
+                    'id': instance.id,
+                    'name': instance.name,
+                    'file_size': file.size
+                })
+            except Exception as e:
+                errors.append(f"Error saving {file.name}: {str(e)}")
+        
+        response_data = {
+            'message': f'Successfully created {len(created_instances)} instances',
+            'created': created_instances,
+        }
+        if errors:
+            response_data['errors'] = errors
+        
+        return Response(response_data, status=status.HTTP_201_CREATED if created_instances else status.HTTP_400_BAD_REQUEST)
+
+from rest_framework.views import APIView
+from rest_framework.response import Response
+from rest_framework import status
+from .models import Company
+
+class CompanyListAPIView(APIView):
+    """
+    Simple API to get all companies with IDs
+    """
+    def get(self, request):
+        companies = Company.objects.all().values('id', 'name')
+        companies_list = list(companies)  # Convert QuerySet to list
+        
+        return Response({
+            'count': len(companies_list),
+            'companies': companies_list
+        }, status=status.HTTP_200_OK)
+
+def save_assembly(request):
+    if request.method == 'POST':
+        company_name = request.session.get('company_name')
+        company = get_object_or_404(Company, name=company_name)
+        
+        form = AssemblyForm(request.POST, company=company)
+        if form.is_valid():
+            assembly_instance = form.save(commit=False)
+            assembly_instance.company = company
+            assembly_instance.save()
+            form.save_m2m()
+            
+            # Save hardware items - now using backend 3D models
+            for key, values in request.POST.items():
+                if key.startswith('hardware_items_'):
+                    part_type = key.replace('hardware_items_', '')
+                    hardware_items = request.POST.getlist(key)
+                    for item in hardware_items:
+                        try:
+                            # Try to get hardware with backend 3D model first
+                            hardware = SelectedHardware.objects.get(
+                                name=item,
+                                assembly_3d_model__company=company
+                            )
+                        except SelectedHardware.DoesNotExist:
+                            # Fallback to existing behavior
+                            hardware, created = SelectedHardware.objects.get_or_create(
+                                name=item, 
+                                defaults={'part_type': part_type}
+                            )
+                        
+                        assembly_instance.hardware_items.add(hardware)
+
+            # Save 3D scene data and GLB file (existing code remains)
+            scene_data = request.POST.get('scene_data')
+            if scene_data:
+                try:
+                    assembly_instance.scene_data = json.loads(scene_data)
+                except json.JSONDecodeError:
+                    pass
+
+            glb_data = request.POST.get('glb_data')
+            if glb_data:
+                try:
+                    format, glb_str = glb_data.split(';base64,') 
+                    decoded_file = base64.b64decode(glb_str)
+                    filename = f"assembly_{assembly_instance.id}_{uuid.uuid4().hex[:8]}.glb"
+                    assembly_instance.save_glb_file(ContentFile(decoded_file, name=filename))
+                except Exception as e:
+                    print(f"Error saving GLB file: {str(e)}")
+
+            assembly_instance.save()
+            return JsonResponse({
+                'success': True,
+                'assembly_id': assembly_instance.id,
+                'assembly_name': assembly_instance.assembly_name
+            })
+        else:
+            return JsonResponse({
+                'success': False,
+                'error': 'Form is not valid',
+                'errors': form.errors
+            }, status=400)
+    else:
+        company_name = request.session.get('company_name')
+        company = get_object_or_404(Company, name=company_name) if company_name else None
+        
+        form = AssemblyForm(company=company)
+        return render(request, 'app2/save_assembly.html', {
+            'form': form,
+            'company_name': company_name,
+            'company_names': [(c.name, c.name) for c in Company.objects.all()],
+        })
+
+
+from django.views.decorators.csrf import csrf_exempt
+   
+
+def save_dimensions(request):
+    if request.method == 'POST':
+        try:
+            data = json.loads(request.body)
+            name = data.get('name')
+            dimensions = data.get('dimensions')
+            is_resized = data.get('is_resized', False)  # Flag for resized dimensions
+            
+            if not name or not dimensions:
+                return JsonResponse({'success': False, 'error': 'Missing name or dimensions'}, status=400)
+                
+            try:
+                hardware = SelectedHardware.objects.get(name=name)
+                
+                # Store original dimensions if this is the first save
+                if not hardware.original_dimensions:
+                    original_dims = {
+                        'length': hardware.length,
+                        'height': hardware.height,
+                        'width': hardware.width,
+                        # Add all other dimensions
+                    }
+                    hardware.original_dimensions = json.dumps(original_dims)
+                
+                # Update dimensions
+                for dim_name, value in dimensions.items():
+                    if hasattr(hardware, dim_name):
+                        setattr(hardware, dim_name, value)
+                        
+                        # If this is a resize operation, update the resized flag
+                        if is_resized:
+                            hardware.is_resized = True
+                
+                hardware.save()
+                
+                return JsonResponse({'success': True})
+            except SelectedHardware.DoesNotExist:
+                return JsonResponse({'success': False, 'error': 'Hardware not found'}, status=404)
+                
+        except json.JSONDecodeError:
+            return JsonResponse({'success': False, 'error': 'Invalid JSON'}, status=400)
+        except Exception as e:
+            return JsonResponse({'success': False, 'error': str(e)}, status=500)
+    return JsonResponse({'success': False, 'error': 'Invalid method'}, status=405)
+
+def export_glb(request, assembly_id):
+    assembly = get_object_or_404(AssemblyData, pk=assembly_id)
+    if not assembly.glb_file:
+        return JsonResponse({'success': False, 'error': 'No GLB file available'})
+    
+    with assembly.glb_file.open('rb') as f:
+        response = HttpResponse(f.read(), content_type='application/octet-stream')
+        response['Content-Disposition'] = f'attachment; filename="{assembly.assembly_name}.glb"'
+        return response
+    
+def get_hardware_dimensions(request):
+    name = request.GET.get('name')
+    if not name:
+        return JsonResponse({
+            'success': False,
+            'error': 'Name parameter is required'
+        }, status=400)
+    
+    try:
+        hardware = SelectedHardware.objects.get(name=name)
+        dimensions = {
+            'length': hardware.length,
+            'height': hardware.height,
+            'width': hardware.width,
+            'j_dimension': hardware.j_dimension,
+            'radius': hardware.radius,
+            'diameter': hardware.diameter,
+            'b_dimension': hardware.b_dimension,
+            'f_dimension': hardware.f_dimension,
+            'pd_dimension': hardware.pd_dimension,
+            'd_dimension': hardware.d_dimension,
+            'c_dimension': hardware.c_dimension,
+            'bd_dimension': hardware.bd_dimension,
+            't_diameter': hardware.t_diameter,
+            't_dimension': hardware.t_dimension,
+            's_dimension': hardware.s_dimension,
+            's_diameter': hardware.s_diameter,
+            'bd_diameter': hardware.bd_diameter,
+        }
+        
+        return JsonResponse({
+            'success': True,
+            'dimensions': dimensions
+        })
+        
+    except SelectedHardware.DoesNotExist:
+        return JsonResponse({
+            'success': False,
+            'error': 'Hardware not found'
+        }, status=404)
+    except Exception as e:
+        return JsonResponse({
+            'success': False,
+            'error': str(e)
+        }, status=500)
+
+def get_parts(request):
+    parts = SelectedHardware.objects.all()
+    data = [{'id': part.id, 'name': part.name, 'image_url': part.image_url} for part in parts]
+    return JsonResponse(data, safe=False)
+
+def get_assembly(request):
+    company_name = request.session.get('company_name')
+    company = get_object_or_404(Company, name=company_name)
+
+    # Filter AssemblyData based on the logged-in company with prefetch for performance
+    assemblies = AssemblyData.objects.prefetch_related(
+        'hardware_items'
+    ).filter(company=company)
+
+    data = []
+    for assembly in assemblies:
+        hardware_items = assembly.hardware_items.all()
+        part_types = set(item.part_type for item in hardware_items)
+        data.append({
+            'id': assembly.id,
+            'assembly_name': assembly.assembly_name,
+            'total_quantity': assembly.total_quantity,
+            'part_type': assembly.part_type,
+            'hardware_items': hardware_items,
+            'glb_file': assembly.glb_file.url if assembly.glb_file else None,
+        })
+
+    return render(request, 'app2/assembly_list.html', {
+        'assemblies': data,
+        'company_name': company_name,
+        'company_names': [(c.name, c.name) for c in Company.objects.all()],
+    })
+
+
+
+
+import os
+import PyPDF2
+from django.shortcuts import render, redirect
+from django.http import HttpResponse
+from .models import Cutsheet
+from .forms import CutsheetUploadForm
+from django.conf import settings  # To access MEDIA_ROOT
+
+# def upload_cutsheet(request):
+#     if request.method == "POST":
+#         form = CutsheetUploadForm(request.POST, request.FILES)
+#         if form.is_valid():
+#             pdf_file = request.FILES['pdf']
+#             keyword = form.cleaned_data['keyword']
+
+#             pdf_reader = PyPDF2.PdfReader(pdf_file)
+#             pdf_writer = PyPDF2.PdfWriter()
+
+#             # Search for the keyword in the PDF and extract relevant pages
+#             for page_number, page in enumerate(pdf_reader.pages):
+#                 text = page.extract_text()
+#                 if keyword.lower() in text.lower():  # Case-insensitive search
+#                     pdf_writer.add_page(page)
+
+#             # Check if any pages were extracted
+#             if not pdf_writer.pages:
+#                 return HttpResponse(f"No pages found containing the keyword '{keyword}'.", status=404)
+
+#             # Create directory if it doesn't exist
+#             cutsheets_dir = os.path.join(settings.MEDIA_ROOT, "cutsheetss")
+#             os.makedirs(cutsheets_dir, exist_ok=True)
+
+#             # Save the extracted pages as a new PDF
+#             output_filename = f"{keyword}_extracted.pdf"
+#             output_path = os.path.join(cutsheets_dir, output_filename)
+#             with open(output_path, "wb") as output_file:
+#                 pdf_writer.write(output_file)
+
+#             # Save the extracted PDF to the database
+#             new_cutsheet = Cutsheet(name=f"Cutsheet for {keyword}", file=f"cutsheetss/{output_filename}")
+#             new_cutsheet.save()
+
+#             return redirect('cutsheet_list')  # Redirect to the list view
+
+#     else:
+#         form = CutsheetUploadForm()
+
+#     return render(request, 'app2/upload_cutsheet.html', {'form': form})
+
+
+
+# import os
+# import fitz  # PyMuPDF
+# from django.shortcuts import render, redirect
+# from django.http import HttpResponse
+# from .models import Cutsheet
+# from .forms import CutsheetUploadForm
+# from django.conf import settings
+
+# def upload_cutsheet(request):
+#     if request.method == "POST":
+#         form = CutsheetUploadForm(request.POST, request.FILES)
+#         if form.is_valid():
+#             pdf_file = request.FILES['pdf']
+#             keyword = form.cleaned_data['keyword']
+
+#             # Load the PDF with PyMuPDF
+#             pdf_document = fitz.open(stream=pdf_file.read(), filetype="pdf")
+#             pdf_writer = fitz.Document()
+
+#             # Search for the keyword and extract relevant pages
+#             for page_number in range(len(pdf_document)):
+#                 page = pdf_document[page_number]
+#                 text = page.get_text()
+#                 if keyword.lower() in text.lower():  # Case-insensitive search
+#                     pdf_writer.insert_pdf(pdf_document, from_page=page_number, to_page=page_number)
+
+#             # Check if any pages were extracted
+#             if pdf_writer.page_count == 0:
+#                 return HttpResponse(f"No pages found containing the keyword '{keyword}'.", status=404)
+
+#             # Create directory if it doesn't exist
+#             cutsheets_dir = os.path.join(settings.MEDIA_ROOT, "cutsheetss")
+#             os.makedirs(cutsheets_dir, exist_ok=True)
+
+#             # Save the extracted pages as a new PDF
+#             output_filename = f"{keyword}_extracted.pdf"
+#             output_path = os.path.join(cutsheets_dir, output_filename)
+#             pdf_writer.save(output_path)
+#             pdf_writer.close()
+
+#             # Save the extracted PDF to the database
+#             new_cutsheet = Cutsheet(name=f"Cutsheet for {keyword}", file=f"cutsheetss/{output_filename}")
+#             new_cutsheet.save()
+
+#             return redirect('cutsheet_list')
+
+#     else:
+#         form = CutsheetUploadForm()
+
+#     return render(request, 'app2/upload_cutsheet.html', {'form': form})
+
+
+
+# def cutsheet_list(request):
+#     cutsheets = Cutsheet.objects.all()
+#     return render(request, 'app2/cutsheet_list.html', {'cutsheets': cutsheets})
+
+
+
+from django.shortcuts import render, redirect, get_object_or_404
+from django.http import HttpResponse
+from django.urls import reverse
+from django.contrib import messages
+from django.core.files.storage import FileSystemStorage
+import pandas as pd
+from .models import Catalog
+
+# Views
+
+def upload_catalog(request):
+    company_name = request.session.get('company_name')
+    company = get_object_or_404(Company, name=company_name)
+
+    if request.method == 'POST' and request.FILES.get('catalog_file'):
+        catalog_file = request.FILES['catalog_file']
+        file_extension = os.path.splitext(catalog_file.name)[1].lower()
+        file_size_mb = catalog_file.size / (1024 * 1024)
+
+        SUPPORTED_TYPES = {
+            '.xlsx': 'excel',
+            '.xls': 'excel',
+            '.csv': 'csv',
+            '.pdf': 'pdf',
+            '.docx': 'docx',
+            '.pptx': 'pptx',
+            '.txt': 'text',
+        }
+
+        if file_extension not in SUPPORTED_TYPES:
+            messages.error(request, "Unsupported file type.")
+            return redirect('upload_catalog')
+
+        if file_size_mb > 35:
+            messages.error(request, "File size exceeds 30MB limit. Please upload a smaller file.")
+            return redirect('upload_catalog')
+
+        total_parts = 0
+        try:
+            if file_extension in ['.xlsx', '.xls', '.csv']:
+                df = pd.read_excel(catalog_file) if 'xls' in file_extension else pd.read_csv(catalog_file)
+                total_parts = len(df)
+            elif file_extension == '.pdf':
+                with tempfile.NamedTemporaryFile(delete=False, suffix=".pdf") as tmp:
+                    for chunk in catalog_file.chunks():
+                        tmp.write(chunk)
+                    tmp_path = tmp.name
+                reader = PdfReader(tmp_path)
+                total_parts = len(reader.pages)
+                os.remove(tmp_path)
+
+            file_type = SUPPORTED_TYPES[file_extension]
+            Catalog.objects.create(
+                catalog_no=request.POST['catalog_no'],
+                name=request.POST['name'],
+                manufacturer=request.POST['manufacturer'],
+                total_parts=total_parts,
+                file=catalog_file,
+                file_type=file_type,
+                company=company
+            )
+            messages.success(request, f"{file_type.capitalize()} file uploaded successfully.")
+            return redirect('tab6')
+
+        except Exception as e:
+            messages.error(request, f"Error processing file: {str(e)}")
+            return redirect('upload_catalog')
+
+    return render(request, 'app2/upload_catalog.html', {
+        'company_name': company_name,
+        'company_names': [(c.name, c.name) for c in Company.objects.all()],
+    })
+
+def view_catalog_file(request, pk):
+    catalog = get_object_or_404(Catalog, pk=pk)
+    file_path = catalog.file.path
+
+    if not os.path.exists(file_path):
+        raise Http404("File not found")
+
+    extension = os.path.splitext(file_path)[1].lower()
+
+    try:
+        if extension == '.pdf':
+            mime_type = 'application/pdf'
+            return FileResponse(open(file_path, 'rb'), content_type=mime_type)
+        
+        elif extension == '.txt':
+            with open(file_path, 'r') as f:
+                content = f.read()
+            return render(request, 'app2/catalog_file_display.html', {
+                'content': content,
+                'file_type': 'text',
+                'file_name': catalog.file.name
+            })
+        
+        elif extension == '.csv':
+            df = pd.read_csv(file_path)
+            html_table = df.to_html(classes='data-table', index=False, escape=False)
+            return render(request, 'app2/catalog_file_display.html', {
+                'content': html_table,
+                'file_type': 'table',
+                'file_name': catalog.file.name
+            })
+        
+        elif extension in ['.xlsx', '.xls']:
+            df = pd.read_excel(file_path)
+            html_table = df.to_html(classes='data-table', index=False, escape=False)
+            return render(request, 'app2/catalog_file_display.html', {
+                'content': html_table,
+                'file_type': 'table',
+                'file_name': catalog.file.name
+            })
+        
+        elif extension == '.docx':
+            doc = Document(file_path)
+            content = "\n".join([para.text for para in doc.paragraphs])
+            return render(request, 'app2/catalog_file_display.html', {
+                'content': content,
+                'file_type': 'text',
+                'file_name': catalog.file.name
+            })
+        
+        elif extension == '.pptx':
+            prs = pptx.Presentation(file_path)
+            content = []
+            for slide in prs.slides:
+                for shape in slide.shapes:
+                    if hasattr(shape, "text"):
+                        content.append(shape.text)
+            return render(request, 'app2/catalog_file_display.html', {
+                'content': "\n".join(content),
+                'file_type': 'text',
+                'file_name': catalog.file.name
+            })
+        
+        else:
+            return FileResponse(open(file_path, 'rb'), as_attachment=True)
+            
+    except Exception as e:
+        messages.error(request, f"Error viewing file: {str(e)}")
+        return redirect('tab6')
+
+def catalog_list(request):
+    company_name = request.session.get('company_name')
+    company = get_object_or_404(Company, name=company_name)
+    catalogs = Catalog.objects.filter(company=company)
+
+    return render(request, 'app2/catalog_list.html', {
+        'catalogs': catalogs,
+        'company_name': company_name,
+        'company_names': [(c.name, c.name) for c in Company.objects.all()],
+    })
+
+
+
+
+
+
+from .models import Hardware
+
+
+from django.shortcuts import render, redirect, get_object_or_404
+from django.core.files.storage import FileSystemStorage
+from django.contrib import messages
+import pandas as pd
+import json
+from .models import Hardware
+
+def hardware_list(request):
+    """Displays the list of hardware records filtered by the selected company."""
+    
+    # Get the selected company from session
+    company_name = request.session.get('company_name')
+    company = get_object_or_404(Company, name=company_name)
+
+    # Fetch hardware only for the selected company
+    hardwares = Hardware.objects.filter(company=company)
+
+    return render(request, 'app2/hardware_list.html', {
+        'hardwares': hardwares,
+        'company_name': company_name,
+        'company_names': [(c.name, c.name) for c in Company.objects.all()],
+    })
+
+
+import logging
+import tempfile
+from PyPDF2 import PdfReader
+
+logger = logging.getLogger(__name__)
+
+
+def upload_hardware(request):
+    company_name = request.session.get('company_name')
+    company = get_object_or_404(Company, name=company_name)
+
+    if request.method == 'POST' and request.FILES.get('hardware_file'):
+        hardware_file = request.FILES['hardware_file']
+        file_extension = os.path.splitext(hardware_file.name)[1].lower()
+        file_size_mb = hardware_file.size / (1024 * 1024)  # Convert bytes to MB
+
+        SUPPORTED_TYPES = {
+            '.xlsx': 'excel',
+            '.xls': 'excel',
+            '.csv': 'csv',
+            '.pdf': 'pdf',
+            '.docx': 'docx',
+            '.pptx': 'pptx',
+            '.txt': 'text',
+        }
+
+        if file_extension not in SUPPORTED_TYPES:
+            messages.error(request, "Unsupported file type.")
+            return redirect('upload_hardware')
+
+        if file_size_mb > 35:  # Changed from 100MB to 30MB
+            messages.error(request, "File size exceeds 30MB limit. Please upload a smaller file.")
+            return redirect('upload_hardware')
+
+        total_parts = 0
+        try:
+            if file_extension in ['.xlsx', '.xls', '.csv']:
+                df = pd.read_excel(hardware_file) if 'xls' in file_extension else pd.read_csv(hardware_file)
+                total_parts = len(df)
+            elif file_extension == '.pdf':
+                with tempfile.NamedTemporaryFile(delete=False, suffix=".pdf") as tmp:
+                    for chunk in hardware_file.chunks():
+                        tmp.write(chunk)
+                    tmp_path = tmp.name
+                reader = PdfReader(tmp_path)
+                total_parts = len(reader.pages)
+                os.remove(tmp_path)
+            # Word, PowerPoint, Text – total_parts remain 0 (or implement optional parsing)
+
+            file_type = SUPPORTED_TYPES[file_extension]
+            Hardware.objects.create(
+                hardware_no=request.POST['hardware_no'],
+                name=request.POST['name'],
+                manufacturer=request.POST['manufacturer'],
+                total_parts=total_parts,
+                file=hardware_file,
+                file_type=file_type,
+                company=company
+            )
+            messages.success(request, f"{file_type.capitalize()} file uploaded successfully.")
+            return redirect('hardware_list')
+
+        except Exception as e:
+            messages.error(request, f"Error processing file: {str(e)}")
+            return redirect('upload_hardware')
+
+    return render(request, 'app2/upload_hardware.html', {
+        'company_name': company_name,
+        'company_names': [(c.name, c.name) for c in Company.objects.all()],
+    })
+    
+    
+# THIS CODE IS TO EXTRCT IMAGES ALSO FROM PDF  
+
+# def upload_hardware(request):
+#     company_name = request.session.get('company_name')
+#     company = get_object_or_404(Company, name=company_name)
+
+#     if request.method == 'POST' and request.FILES.get('hardware_file'):
+#         hardware_file = request.FILES['hardware_file']
+#         file_extension = os.path.splitext(hardware_file.name)[1].lower()
+#         file_size_mb = hardware_file.size / (1024 * 1024)  # Convert bytes to MB
+
+#         SUPPORTED_TYPES = {
+#             '.xlsx': 'excel',
+#             '.xls': 'excel',
+#             '.csv': 'csv',
+#             '.pdf': 'pdf',
+#             '.docx': 'docx',
+#             '.pptx': 'pptx',
+#             '.txt': 'text',
+#         }
+
+#         if file_extension not in SUPPORTED_TYPES:
+#             messages.error(request, "Unsupported file type.")
+#             return redirect('upload_hardware')
+
+#         if file_size_mb > 35:
+#             messages.error(request, "File size exceeds 30MB limit. Please upload a smaller file.")
+#             return redirect('upload_hardware')
+
+#         total_parts = 0
+#         try:
+#             if file_extension in ['.xlsx', '.xls', '.csv']:
+#                 df = pd.read_excel(hardware_file) if 'xls' in file_extension else pd.read_csv(hardware_file)
+#                 total_parts = len(df)
+
+#             elif file_extension == '.pdf':
+#                 with tempfile.NamedTemporaryFile(delete=False, suffix=".pdf") as tmp:
+#                     for chunk in hardware_file.chunks():
+#                         tmp.write(chunk)
+#                     tmp_path = tmp.name
+
+#                 doc = fitz.open(tmp_path)
+#                 total_parts = len(doc)  # Page count
+
+#                 # Ensure the output directory exists
+#                 image_output_dir = os.path.join(settings.MEDIA_ROOT, "extracted_images")
+#                 os.makedirs(image_output_dir, exist_ok=True)
+
+#                 image_paths = []
+
+#                 for page_index in range(len(doc)):
+#                     for img_index, img in enumerate(doc.get_page_images(page_index)):
+#                         xref = img[0]
+#                         base_image = doc.extract_image(xref)
+#                         image_bytes = base_image["image"]
+#                         image_ext = base_image["ext"]
+#                         image_filename = f"{request.POST['hardware_no']}_page{page_index}_{img_index}.{image_ext}"
+#                         image_path = os.path.join(image_output_dir, image_filename)
+
+#                         with open(image_path, "wb") as f:
+#                             f.write(image_bytes)
+
+#                         image_paths.append(image_path)
+
+#                 doc.close()
+#                 os.remove(tmp_path)
+
+#             # Word, PowerPoint, Text — total_parts remains 0 or optional processing can be added here.
+
+#             file_type = SUPPORTED_TYPES[file_extension]
+#             Hardware.objects.create(
+#                 hardware_no=request.POST['hardware_no'],
+#                 name=request.POST['name'],
+#                 manufacturer=request.POST['manufacturer'],
+#                 total_parts=total_parts,
+#                 file=hardware_file,
+#                 file_type=file_type,
+#                 company=company
+#             )
+
+#             messages.success(request, f"{file_type.capitalize()} file uploaded successfully.")
+#             return redirect('hardware_list')
+
+#         except Exception as e:
+#             messages.error(request, f"Error processing file: {str(e)}")
+#             return redirect('upload_hardware')
+
+#     return render(request, 'app2/upload_hardware.html', {
+#         'company_name': company_name,
+#         'company_names': [(c.name, c.name) for c in Company.objects.all()],
+#     })
+
+from django.http import FileResponse, Http404
+import tempfile
+from docx import Document
+import pptx
+from django.utils.html import escape
+
+
+def view_hardware_file(request, pk):
+    hardware = get_object_or_404(Hardware, pk=pk)
+    file_path = hardware.file.path
+
+    if not os.path.exists(file_path):
+        raise Http404("File not found")
+
+    extension = os.path.splitext(file_path)[1].lower()
+
+    try:
+        # PDF - direct view
+        if extension == '.pdf':
+            mime_type = 'application/pdf'
+            return FileResponse(open(file_path, 'rb'), content_type=mime_type)
+        
+        # Text files - display with styling
+        elif extension == '.txt':
+            with open(file_path, 'r') as f:
+                content = f.read()
+            return render(request, 'app2/hardware_file_display.html', {
+                'content': content,
+                'file_type': 'text',
+                'file_name': hardware.file.name
+            })
+        
+        # CSV - display as styled HTML table
+        elif extension == '.csv':
+            df = pd.read_csv(file_path)
+            html_table = df.to_html(classes='data-table', index=False, escape=False)
+            return render(request, 'app2/hardware_file_display.html', {
+                'content': html_table,
+                'file_type': 'table',
+                'file_name': hardware.file.name
+            })
+        
+        # Excel - display as styled HTML table
+        elif extension in ['.xlsx', '.xls']:
+            df = pd.read_excel(file_path)
+            html_table = df.to_html(classes='data-table', index=False, escape=False)
+            return render(request, 'app2/hardware_file_display.html', {
+                'content': html_table,
+                'file_type': 'table',
+                'file_name': hardware.file.name
+            })
+        
+        # Word - extract text and display with styling
+        elif extension == '.docx':
+            doc = Document(file_path)
+            content = "\n".join([para.text for para in doc.paragraphs])
+            return render(request, 'app2/hardware_file_display.html', {
+                'content': content,
+                'file_type': 'text',
+                'file_name': hardware.file.name
+            })
+        
+        # PowerPoint - extract text and display with styling
+        elif extension == '.pptx':
+            prs = pptx.Presentation(file_path)
+            content = []
+            for slide in prs.slides:
+                for shape in slide.shapes:
+                    if hasattr(shape, "text"):
+                        content.append(shape.text)
+            return render(request, 'app2/hardware_file_display.html', {
+                'content': "\n".join(content),
+                'file_type': 'text',
+                'file_name': hardware.file.name
+            })
+        
+        # Fallback - download
+        else:
+            return FileResponse(open(file_path, 'rb'), as_attachment=True)
+            
+    except Exception as e:
+        messages.error(request, f"Error viewing file: {str(e)}")
+        return redirect('hardware_list')
+
+
+
+
+    
+from .forms import MaterialOrderForm
+from django.db.models import Sum
+
+
+import os
+import pandas as pd
+from django.conf import settings
+from django.shortcuts import render, redirect
+from django.db.models import Sum
+from .models import MaterialOrder2, DeletedMaterialOrder, StuNo
+from .forms import MaterialOrderForm
+
+def get_material_data_from_excel(mn):
+    """
+    Fetch description and unit from Excel files in the media/catalogs folder using material number (mn).
+    
+    Args:
+        mn (str): The material number to search for.
+    
+    Returns:
+        dict: A dictionary containing description and unit, or None if not found.
+    """
+    catalogs_folder = os.path.join(settings.MEDIA_ROOT, 'catalogs')
+    
+    # Loop through all Excel files in the catalogs folder
+    for file_name in os.listdir(catalogs_folder):
+        if file_name.endswith('.xlsx') or file_name.endswith('.xls'):
+            file_path = os.path.join(catalogs_folder, file_name)
+            try:
+                # Read the Excel file
+                df = pd.read_excel(file_path)
+
+                # Check if the material number exists in the 'mn' column
+                material_data = df[df['mn'] == mn]
+                if not material_data.empty:
+                    description = material_data.iloc[0]['description']
+                    unit = material_data.iloc[0]['unit']
+                    return {'description': description, 'unit': unit}
+            except Exception as e:
+                print(f"Error reading {file_name}: {e}")
+                
+    return None  # Return None if mn is not found in any file
+
+
+from .forms import MaterialOrderForm1
+
+def add_removals(request):
+    company_name = request.session.get('company_name')
+    company = get_object_or_404(Company, name=company_name)
+
+    if request.method == 'POST':
+        form = MaterialOrderForm1(request.POST)
+        if form.is_valid():
+            mn = form.cleaned_data['mn']
+            qty = form.cleaned_data['qty']
+            str_number = form.cleaned_data['str_number']
+            form_unit = form.cleaned_data['unit'] or "Unit not found"
+
+            # Get description from PartCatalog
+            description = "Description not found"
+            try:
+                part = PartCatalog.objects.get(
+                    part_number=mn,
+                    company=company
+                )
+                description = part.part_description or "Description not found"
+            except PartCatalog.DoesNotExist:
+                pass  # Keep default "Description not found"
+
+            material_order, created = MaterialOrder2.objects.get_or_create(
+                mn=mn,
+                str_number=str_number,
+                company=company,
+                defaults={
+                    'description': description,
+                    'unit': form_unit,
+                    'qty': qty
+                },
+            )
+            
+            if not created:
+                material_order.qty += qty
+                material_order.save()
+
+            # Handle DeletedMaterialOrder
+            try:
+                deleted_material_order = DeletedMaterialOrder.objects.get(
+                    material_order__mn=mn,
+                    material_order__str_number=str_number,
+                    company=company
+                )
+                deleted_material_order.qty += qty
+                deleted_material_order.save()
+            except DeletedMaterialOrder.DoesNotExist:
+                deleted_material_order = DeletedMaterialOrder.objects.create(
+                    material_order=material_order,
+                    mn=mn,
+                    description=description,
+                    unit=form_unit,
+                    qty=qty,
+                    company=company
+                )
+
+            return redirect('tab5')
+    else:
+        form = MaterialOrderForm1()
+
+    active_data = MaterialOrder2.objects.filter(company=company)
+    removed_data = DeletedMaterialOrder.objects.filter(company=company).values(
+        'material_order__mn', 'description'
+    ).annotate(total_qty=Sum('qty'))
+
+    return render(request, 'app2/tab5.html', {
+        'form': form,
+        'active_data': active_data,
+        'removed_data': removed_data,
+        'company_name': company_name,
+        'company_names': [(c.name, c.name) for c in Company.objects.all()],
+    })
+
+
+def view_removals(request):
+    active_data = MaterialOrder2.objects.all()
+    removed_data = DeletedMaterialOrder.objects.values('material_order__mn').annotate(total_qty=Sum('qty'))
+    return render(request, 'app2/tab5.html', {'active_data': active_data, 'removed_data': removed_data})
+
+def get_part_description(request):
+    part_number = request.GET.get('part_number')
+    company_name = request.GET.get('company_name')
+    
+    if not part_number or not company_name:
+        return JsonResponse({'error': 'Missing parameters'}, status=400)
+    
+    try:
+        part = PartCatalog.objects.get(
+            part_number=part_number,
+            company__name=company_name
+        )
+        return JsonResponse({
+            'description': part.part_description or ''
+        })
+    except PartCatalog.DoesNotExist:
+        return JsonResponse({'description': ''})
+    except Exception as e:
+        return JsonResponse({'error': str(e)}, status=500)
+
+
+from .models import Coversheet
+
+def upload_coversheet(request):
+    company_name = request.session.get('company_name')
+    company = get_object_or_404(Company, name=company_name)
+
+    if request.method == 'POST' and request.FILES.get('coversheet_file'):
+        coversheet_file = request.FILES['coversheet_file']
+        file_extension = os.path.splitext(coversheet_file.name)[1].lower()
+        file_size_mb = coversheet_file.size / (1024 * 1024)  # Convert bytes to MB
+
+        SUPPORTED_TYPES = {
+            '.xlsx': 'excel',
+            '.xls': 'excel',
+            '.csv': 'csv',
+            '.pdf': 'pdf',
+            '.docx': 'docx',
+            '.pptx': 'pptx',
+            '.txt': 'text',
+        }
+
+        if file_extension not in SUPPORTED_TYPES:
+            messages.error(request, "Unsupported file type.")
+            return redirect('upload_coversheet')
+
+        if file_size_mb > 35:
+            messages.error(request, "File size exceeds 30MB limit. Please upload a smaller file.")
+            return redirect('upload_coversheet')
+
+        total_parts = 0
+        try:
+            if file_extension in ['.xlsx', '.xls', '.csv']:
+                df = pd.read_excel(coversheet_file) if 'xls' in file_extension else pd.read_csv(coversheet_file)
+                total_parts = len(df)
+            elif file_extension == '.pdf':
+                with tempfile.NamedTemporaryFile(delete=False, suffix=".pdf") as tmp:
+                    for chunk in coversheet_file.chunks():
+                        tmp.write(chunk)
+                    tmp_path = tmp.name
+                reader = PdfReader(tmp_path)
+                total_parts = len(reader.pages)
+                os.remove(tmp_path)
+
+            file_type = SUPPORTED_TYPES[file_extension]
+            Coversheet.objects.create(
+                hardware_no=request.POST['hardware_no'],
+                name=request.POST['name'],
+                manufacturer=request.POST['manufacturer'],
+                total_parts=total_parts,
+                file=coversheet_file,
+                file_type=file_type,
+                company=company
+            )
+            messages.success(request, f"{file_type.capitalize()} file uploaded successfully.")
+            return redirect('coversheet_list')
+
+        except Exception as e:
+            messages.error(request, f"Error processing file: {str(e)}")
+            return redirect('upload_coversheet')
+
+    return render(request, 'app2/upload_coversheet.html', {
+        'company_name': company_name,
+        'company_names': [(c.name, c.name) for c in Company.objects.all()],
+    })
+
+def view_coversheet_file(request, pk):
+    coversheet = get_object_or_404(Coversheet, pk=pk)
+    file_path = coversheet.file.path
+
+    if not os.path.exists(file_path):
+        raise Http404("File not found")
+
+    extension = os.path.splitext(file_path)[1].lower()
+
+    try:
+        # PDF - direct view
+        if extension == '.pdf':
+            mime_type = 'application/pdf'
+            return FileResponse(open(file_path, 'rb'), content_type=mime_type)
+        
+        # Text files - display with styling
+        elif extension == '.txt':
+            with open(file_path, 'r') as f:
+                content = f.read()
+            return render(request, 'app2/coversheet_file_display.html', {
+                'content': content,
+                'file_type': 'text',
+                'file_name': coversheet.file.name
+            })
+        
+        # CSV - display as styled HTML table
+        elif extension == '.csv':
+            df = pd.read_csv(file_path)
+            html_table = df.to_html(classes='data-table', index=False, escape=False)
+            return render(request, 'app2/coversheet_file_display.html', {
+                'content': html_table,
+                'file_type': 'table',
+                'file_name': coversheet.file.name
+            })
+        
+        # Excel - display as styled HTML table
+        elif extension in ['.xlsx', '.xls']:
+            df = pd.read_excel(file_path)
+            html_table = df.to_html(classes='data-table', index=False, escape=False)
+            return render(request, 'app2/coversheet_file_display.html', {
+                'content': html_table,
+                'file_type': 'table',
+                'file_name': coversheet.file.name
+            })
+        
+        # Word - extract text and display with styling
+        elif extension == '.docx':
+            doc = Document(file_path)
+            content = "\n".join([para.text for para in doc.paragraphs])
+            return render(request, 'app2/coversheet_file_display.html', {
+                'content': content,
+                'file_type': 'text',
+                'file_name': coversheet.file.name
+            })
+        
+        # PowerPoint - extract text and display with styling
+        elif extension == '.pptx':
+            prs = pptx.Presentation(file_path)
+            content = []
+            for slide in prs.slides:
+                for shape in slide.shapes:
+                    if hasattr(shape, "text"):
+                        content.append(shape.text)
+            return render(request, 'app2/coversheet_file_display.html', {
+                'content': "\n".join(content),
+                'file_type': 'text',
+                'file_name': coversheet.file.name
+            })
+        
+        # Fallback - download
+        else:
+            return FileResponse(open(file_path, 'rb'), as_attachment=True)
+            
+    except Exception as e:
+        messages.error(request, f"Error viewing file: {str(e)}")
+        return redirect('coversheet_list')
+
+def coversheet_list(request):
+    """Displays the list of coversheet records filtered by the selected company."""
+    
+    # Get the selected company from session
+    company_name = request.session.get('company_name')
+    company = get_object_or_404(Company, name=company_name)
+
+    # Fetch coversheets only for the selected company
+    coversheets = Coversheet.objects.filter(company=company)
+
+    return render(request, 'app2/coversheet_list.html', {
+        'coversheets': coversheets,
+        'company_name': company_name,
+        'company_names': [(c.name, c.name) for c in Company.objects.all()],
+    })
+
+
+
+
+
+    
+from .models import Import_Assembly
+
+logger = logging.getLogger(__name__)
+
+def upload_import_assembly(request):
+    company_name = request.session.get('company_name')
+    company = get_object_or_404(Company, name=company_name)
+
+    if request.method == 'POST' and request.FILES.get('assembly_file'):
+        assembly_file = request.FILES['assembly_file']
+        file_extension = os.path.splitext(assembly_file.name)[1].lower()
+        file_size_mb = assembly_file.size / (1024 * 1024)  # Convert bytes to MB
+
+        SUPPORTED_TYPES = {
+            '.xlsx': 'excel',
+            '.xls': 'excel',
+            '.csv': 'csv',
+            '.pdf': 'pdf',
+            '.docx': 'docx',
+            '.pptx': 'pptx',
+            '.txt': 'text',
+        }
+
+        if file_extension not in SUPPORTED_TYPES:
+            messages.error(request, "Unsupported file type.")
+            return redirect('upload_assembly')
+
+        if file_size_mb > 35:
+            messages.error(request, "File size exceeds 35MB limit. Please upload a smaller file.")
+            return redirect('upload_assembly')
+
+        total_parts = 0
+        try:
+            if file_extension in ['.xlsx', '.xls', '.csv']:
+                df = pd.read_excel(assembly_file) if 'xls' in file_extension else pd.read_csv(assembly_file)
+                total_parts = len(df)
+            elif file_extension == '.pdf':
+                with tempfile.NamedTemporaryFile(delete=False, suffix=".pdf") as tmp:
+                    for chunk in assembly_file.chunks():
+                        tmp.write(chunk)
+                    tmp_path = tmp.name
+                reader = PdfReader(tmp_path)
+                total_parts = len(reader.pages)
+                os.remove(tmp_path)
+
+            file_type = SUPPORTED_TYPES[file_extension]
+            Import_Assembly.objects.create(
+                assembly_no=request.POST['assembly_no'],
+                name=request.POST['name'],
+                manufacturer=request.POST['manufacturer'],
+                total_parts=total_parts,
+                file=assembly_file,
+                file_type=file_type,
+                company=company
+            )
+            messages.success(request, f"{file_type.capitalize()} file uploaded successfully.")
+            return redirect('assembly_list')
+
+        except Exception as e:
+            messages.error(request, f"Error processing file: {str(e)}")
+            return redirect('upload_assembly')
+
+    return render(request, 'app2/upload_import_assembly.html', {
+        'company_name': company_name,
+        'company_names': [(c.name, c.name) for c in Company.objects.all()],
+    })
+
+def view_import_assembly_file(request, pk):
+    import_assembly = get_object_or_404(Import_Assembly, pk=pk)
+    file_path = import_assembly.file.path
+
+    if not os.path.exists(file_path):
+        raise Http404("File not found")
+
+    extension = os.path.splitext(file_path)[1].lower()
+
+    try:
+        # PDF - direct view
+        if extension == '.pdf':
+            mime_type = 'application/pdf'
+            return FileResponse(open(file_path, 'rb'), content_type=mime_type)
+        
+        # Text files - display with styling
+        elif extension == '.txt':
+            with open(file_path, 'r') as f:
+                content = f.read()
+            return render(request, 'app2/import_assembly_file_display.html', {
+                'content': content,
+                'file_type': 'text',
+                'file_name': import_assembly.file.name
+            })
+        
+        # CSV - display as styled HTML table
+        elif extension == '.csv':
+            df = pd.read_csv(file_path)
+            html_table = df.to_html(classes='data-table', index=False, escape=False)
+            return render(request, 'app2/import_assembly_file_display.html', {
+                'content': html_table,
+                'file_type': 'table',
+                'file_name': import_assembly.file.name
+            })
+        
+        # Excel - display as styled HTML table
+        elif extension in ['.xlsx', '.xls']:
+            df = pd.read_excel(file_path)
+            html_table = df.to_html(classes='data-table', index=False, escape=False)
+            return render(request, 'app2/import_assembly_file_display.html', {
+                'content': html_table,
+                'file_type': 'table',
+                'file_name': import_assembly.file.name
+            })
+        
+        # Word - extract text and display with styling
+        elif extension == '.docx':
+            doc = Document(file_path)
+            content = "\n".join([para.text for para in doc.paragraphs])
+            return render(request, 'app2/import_assembly_file_display.html', {
+                'content': content,
+                'file_type': 'text',
+                'file_name': import_assembly.file.name
+            })
+        
+        # PowerPoint - extract text and display with styling
+        elif extension == '.pptx':
+            prs = pptx.Presentation(file_path)
+            content = []
+            for slide in prs.slides:
+                for shape in slide.shapes:
+                    if hasattr(shape, "text"):
+                        content.append(shape.text)
+            return render(request, 'app2/import_assembly_file_display.html', {
+                'content': "\n".join(content),
+                'file_type': 'text',
+                'file_name': import_assembly.file.name
+            })
+        
+        # Fallback - download
+        else:
+            return FileResponse(open(file_path, 'rb'), as_attachment=True)
+            
+    except Exception as e:
+        messages.error(request, f"Error viewing file: {str(e)}")
+        return redirect('assembly_list')
+
+def import_assembly_list(request):
+    """Displays the list of import assembly records filtered by the selected company."""
+    
+    # Get the selected company from session
+    company_name = request.session.get('company_name')
+    company = get_object_or_404(Company, name=company_name)
+
+    # Fetch import assemblies only for the selected company
+    import_assemblies = Import_Assembly.objects.filter(company=company)
+
+    return render(request, 'app2/import_assembly_list.html', {
+        'import_assemblies': import_assemblies,
+        'company_name': company_name,
+        'company_names': [(c.name, c.name) for c in Company.objects.all()],
+    })
+    
+
+    
+from .forms import CompanyForm
+
+def add_company(request):
+    company_name = request.GET.get('company_name') or request.session.get('company_name')
+    if company_name:
+        request.session['company_name'] = company_name
+
+    if request.method == 'POST':
+        form = CompanyForm(request.POST)
+        if form.is_valid():
+            form.save()
+            return redirect('companies')
+    else:
+        form = CompanyForm()
+
+    companies = Company.objects.all()
+    company_names = [(company.name, company.name) for company in companies]
+
+    return render(request, 'app2/add_company.html', {
+        'form': form,
+        'company_name': company_name,
+        'company_names': company_names
+    })
+    
+    
+from django.db.models import Count, Q
+
+def company_view(request):
+    company_name = request.GET.get('company_name') or request.session.get('company_name')
+    if company_name:
+        request.session['company_name'] = company_name
+
+    companies = Company.objects.all()
+    company_names = [(company.name, company.name) for company in companies]
+
+    return render(request, 'app2/company.html', {
+        'companies': companies,
+        'company_name': company_name,
+        'company_names': company_names
+    })
+
+
+def edit_company(request, pk):
+    company = get_object_or_404(Company, pk=pk)
+
+    if request.method == 'POST':
+        form = CompanyForm(request.POST, instance=company)
+        if form.is_valid():
+            form.save()
+            return redirect('companies')
+    else:
+        form = CompanyForm(instance=company)
+
+    return render(request, 'app2/add_company.html', {'form': form, 'company_name': company.name})
+
+
+def delete_company(request, pk):
+    company = get_object_or_404(Company, pk=pk)
+    company.delete()
+    return redirect('companies')
+
+
+def upload_general_catalog(request):
+    company_name = request.session.get('company_name')
+    company = get_object_or_404(Company, name=company_name)
+
+    if request.method == 'POST' and request.FILES.get('catalog_file'):
+        catalog_file = request.FILES['catalog_file']
+        file_extension = os.path.splitext(catalog_file.name)[1].lower()
+        file_size_mb = catalog_file.size / (1024 * 1024)  # Convert bytes to MB
+
+        SUPPORTED_TYPES = {
+            '.xlsx': 'excel',
+            '.xls': 'excel',
+            '.csv': 'csv',
+            '.pdf': 'pdf',
+            '.docx': 'docx',
+            '.pptx': 'pptx',
+            '.txt': 'text',
+        }
+
+        if file_extension not in SUPPORTED_TYPES:
+            messages.error(request, "Unsupported file type.")
+            return redirect('upload_general_catalog')
+
+        if file_size_mb > 35:
+            messages.error(request, "File size exceeds 30MB limit. Please upload a smaller file.")
+            return redirect('upload_general_catalog')
+
+        try:
+            file_type = SUPPORTED_TYPES[file_extension]
+            GeneralCatalog.objects.create(
+                part_no=request.POST['part_no'],
+                name=request.POST['name'],
+                description=request.POST.get('description', ''),
+                manufacturer=request.POST.get('manufacturer', ''),
+                uom=request.POST.get('uom', ''),
+                file=catalog_file,
+                file_type=file_type,
+                company=company
+            )
+            messages.success(request, f"{file_type.capitalize()} file uploaded successfully.")
+            return redirect('general_catalog_list')
+
+        except Exception as e:
+            messages.error(request, f"Error processing file: {str(e)}")
+            return redirect('upload_general_catalog')
+
+    return render(request, 'app2/upload_general_catalog.html', {
+        'company_name': company_name,
+        'company_names': [(c.name, c.name) for c in Company.objects.all()],
+    })
+
+def edit_general_catalog(request, pk):
+    """Edit an existing General Catalog item."""
+    company_name = request.session.get('company_name')
+    company = get_object_or_404(Company, name=company_name)
+    catalog_item = get_object_or_404(GeneralCatalog, pk=pk, company=company)
+    
+    if request.method == 'POST':
+        try:
+            catalog_item.part_no = request.POST['part_no']
+            catalog_item.name = request.POST['name']
+            catalog_item.description = request.POST.get('description', '')
+            catalog_item.manufacturer = request.POST.get('manufacturer', '')
+            catalog_item.uom = request.POST.get('uom', '')
+            
+            # Handle file upload if a new file is provided
+            if request.FILES.get('catalog_file'):
+                catalog_file = request.FILES['catalog_file']
+                file_extension = os.path.splitext(catalog_file.name)[1].lower()
+                file_size_mb = catalog_file.size / (1024 * 1024)  # Convert bytes to MB
+                
+                SUPPORTED_TYPES = {
+                    '.xlsx': 'excel',
+                    '.xls': 'excel',
+                    '.csv': 'csv',
+                    '.pdf': 'pdf',
+                }
+                
+                if file_extension not in SUPPORTED_TYPES:
+                    messages.error(request, "Unsupported file type.")
+                    return redirect('edit_general_catalog', pk=pk)
+                
+                if file_size_mb > 35:
+                    messages.error(request, "File size exceeds 35MB limit. Please upload a smaller file.")
+                    return redirect('edit_general_catalog', pk=pk)
+                
+                catalog_item.file = catalog_file
+                catalog_item.file_type = SUPPORTED_TYPES[file_extension]
+            
+            catalog_item.save()
+            messages.success(request, "Catalog item updated successfully.")
+            return redirect('general_catalog_list')
+            
+        except Exception as e:
+            messages.error(request, f"Error updating item: {str(e)}")
+            return redirect('edit_general_catalog', pk=pk)
+    
+    return render(request, 'app2/edit_general_catalog.html', {
+        'item': catalog_item,
+        'company_name': company_name,
+        'company_names': [(c.name, c.name) for c in Company.objects.all()],
+    })
+
+def upload_cutsheet(request):
+    company_name = request.session.get('company_name')
+    company = get_object_or_404(Company, name=company_name)
+
+    if request.method == 'POST' and request.FILES.get('cutsheet_file'):
+        cutsheet_file = request.FILES['cutsheet_file']
+        file_extension = os.path.splitext(cutsheet_file.name)[1].lower()
+        file_size_mb = cutsheet_file.size / (1024 * 1024)  # Convert bytes to MB
+
+        SUPPORTED_TYPES = {
+            '.pdf': 'pdf',
+            '.docx': 'docx',
+            '.png': 'image',
+            '.jpg': 'image',
+            '.jpeg': 'image',
+        }
+
+        if file_extension not in SUPPORTED_TYPES:
+            messages.error(request, "Unsupported file type. Only PDF, Word, or Image files are allowed.")
+            return redirect('upload_cutsheet')
+
+        if file_size_mb > 35:
+            messages.error(request, "File size exceeds 30MB limit. Please upload a smaller file.")
+            return redirect('upload_cutsheet')
+
+        try:
+            file_type = SUPPORTED_TYPES[file_extension]
+            
+            CutsheetCatalog.objects.create(
+                part_no=request.POST['part_no'],
+                name=request.POST.get('name', 'Unnamed Cutsheet'),
+                drawing_no=request.POST.get('drawing_no', ''),
+                file=cutsheet_file,
+                file_type=file_type,
+                company=company
+            )
+            messages.success(request, f"{file_type.capitalize()} file uploaded successfully!")
+            return redirect('cutsheet_list1')
+
+        except KeyError as e:
+            messages.error(request, f"Missing required field: {str(e)}")
+            return redirect('upload_cutsheet')
+        except Exception as e:
+            messages.error(request, f"Error processing file: {str(e)}")
+            return redirect('upload_cutsheet')
+
+    return render(request, 'app2/eupload_cutsheet.html', {
+        'company_name': company_name,
+        'company_names': [(c.name, c.name) for c in Company.objects.all()],
+    })
+
+def general_catalog_list(request):
+    """Displays the list of General Catalog parts for the selected company."""
+    company_name = request.session.get('company_name')
+    company = get_object_or_404(Company, name=company_name)
+
+    general_catalogs = GeneralCatalog.objects.filter(company=company)
+
+    return render(request, 'app2/general_catalog_list.html', {
+        'general_catalogs': general_catalogs,
+        'company_name': company_name,
+        'company_names': [(c.name, c.name) for c in Company.objects.all()],
+    })
+    
+from django.views.decorators.clickjacking import xframe_options_exempt
+
+@xframe_options_exempt
+def view_3d_model(request, catalog_id):
+    """Display the 3D model in a viewer instead of downloading"""
+    catalog_item = get_object_or_404(GeneralCatalog, pk=catalog_id)
+    
+    if not catalog_item.glb_file:
+        return HttpResponse("No 3D model available", status=404)
+    
+    return render(request, 'app2/3d_model_viewer.html', {
+        'glb_file_url': catalog_item.glb_file.url,
+        'catalog_item': catalog_item
+    })
+    
+def cutsheet_list(request):
+    """Displays the list of Cutsheet Catalog drawings for the selected company."""
+    company_name = request.session.get('company_name')
+    company = get_object_or_404(Company, name=company_name)
+
+    cutsheets = CutsheetCatalog.objects.filter(company=company)
+
+    return render(request, 'app2/cutsheet_list1.html', {
+        'cutsheets': cutsheets,
+        'company_name': company_name,
+        'company_names': [(c.name, c.name) for c in Company.objects.all()],
+    })
+    
+    
+from django.http import FileResponse
+
+def view_general_catalog_file(request, pk):
+    catalog_item = get_object_or_404(GeneralCatalog, pk=pk)
+    file_path = catalog_item.file.path
+
+    if not os.path.exists(file_path):
+        raise Http404("File not found")
+
+    extension = os.path.splitext(file_path)[1].lower()
+
+    try:
+        # PDF - direct view
+        if extension == '.pdf':
+            mime_type = 'application/pdf'
+            return FileResponse(open(file_path, 'rb'), content_type=mime_type)
+        
+        # Text files - display with styling
+        elif extension == '.txt':
+            with open(file_path, 'r') as f:
+                content = f.read()
+            return render(request, 'app2/catalog_file_display1.html', {
+                'content': content,
+                'file_type': 'text',
+                'file_name': catalog_item.file.name,
+                'title': f"General Catalog: {catalog_item.part_no}"
+            })
+        
+        # CSV/Excel - display as HTML table
+        elif extension in ['.csv', '.xlsx', '.xls']:
+            df = pd.read_csv(file_path) if extension == '.csv' else pd.read_excel(file_path)
+            html_table = df.to_html(classes='data-table', index=False, escape=False)
+            return render(request, 'app2/catalog_file_display1.html', {
+                'content': html_table,
+                'file_type': 'table',
+                'file_name': catalog_item.file.name,
+                'title': f"General Catalog: {catalog_item.part_no}"
+            })
+        
+        # Fallback - download
+        else:
+            return FileResponse(open(file_path, 'rb'), as_attachment=True)
+
+    except Exception as e:
+        messages.error(request, f"Error viewing file: {str(e)}")
+        return redirect('general_catalog_list')
+
+
+def view_cutsheet_file(request, pk):
+    cutsheet = get_object_or_404(CutsheetCatalog, pk=pk)
+    file_path = cutsheet.file.path
+
+    if not os.path.exists(file_path):
+        raise Http404("File not found")
+
+    extension = os.path.splitext(file_path)[1].lower()
+
+    try:
+        # PDF/Images - direct view
+        if extension in ['.pdf', '.png', '.jpg', '.jpeg']:
+            if extension == '.pdf':
+                mime_type = 'application/pdf'
+            else:
+                mime_type = f'image/{extension[1:]}'  # 'image/png', 'image/jpg'
+            return FileResponse(open(file_path, 'rb'), content_type=mime_type)
+        
+        # Word - extract text
+        elif extension == '.docx':
+            doc = Document(file_path)
+            content = "\n".join([para.text for para in doc.paragraphs])
+            return render(request, 'app2/catalog_file_display1.html', {
+                'content': content,
+                'file_type': 'text',
+                'file_name': cutsheet.file.name,
+                'title': f"Cutsheet: {cutsheet.drawing_no}"
+            })
+        
+        # Fallback - download
+        else:
+            return FileResponse(open(file_path, 'rb'), as_attachment=True)
+
+    except Exception as e:
+        messages.error(request, f"Error viewing file: {str(e)}")
+        return redirect('cutsheet_list')

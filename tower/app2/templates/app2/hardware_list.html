@@ -1,0 +1,172 @@
+{% extends "app2/base.html" %}
+{% load static %}  <!-- Load static here too for good measure -->
+
+{% block title %}Home - Material Matrix Viewer{% endblock %}
+
+{% block extra_css %}
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+       
+        .container-wrapper {
+            display: flex;
+            justify-content: flex-start; /* Align items to the start */
+            padding: 1px;
+            margin-top: -20px; /* Adjust based on your header height */
+            margin-left: 20px; /* Increase left margin */
+        }
+        
+        .content-container {
+            background-color: white;
+            border-radius: 5px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+            width: 200%; /* Adjust width as needed */
+            padding: 10px;
+            margin-top: 20px;
+            position: relative; /* Make this container a reference for absolute positioning */
+        }
+        
+        .container-header {
+            background-color: #f4c948ff;
+            color: black;
+            font-weight: bold;
+            padding: 10px;
+            border-radius: 5px 5px 0 0;
+            margin: -10px -10px 10px -10px;
+        }
+        
+        .total-value {
+            font-weight: bold;
+            font-size: 16px;
+            padding: 5px;
+            color: black;
+        }
+        
+        .material-order-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        .material-order-table th, .material-order-table td {
+            border: 1px solid #ccc;
+            padding: 8px;
+            text-align: center;
+        }
+        
+        .material-order-table th {
+            background-color: #f5f5f5;
+        }
+        
+        .button-container {
+            display: flex;
+            justify-content: space-between; /* Align Add Assembly button and Add Structure form on opposite sides */
+            align-items: center;
+            margin-bottom: 10px;
+            gap: 20px;
+        }
+        
+        .add-assembly-btn {
+            margin-right: auto; /* Push Add Assembly to the left */
+            padding: 8px 10px;
+            background-color: #1252a7; /* Blue color */
+            color: white;
+            border: none;
+            cursor: pointer;
+            border-radius: 8px;
+            text-decoration: none; /* No underline */
+        }
+
+    </style>
+
+   {% endblock %}
+
+{% block content %}
+
+    <div class="container-wrapper">
+        <div class="content-container">
+            <div class="container-header">Hardware</div>
+            <div class="button-container">
+                <a href="{% url 'upload_hardware' %}" class="add-assembly-btn">Import Hardware</a>
+            </div>
+            <table class="material-order-table">
+                <thead>
+                    <tr>
+                        <th>Hardware No</th>
+                        <th>Name</th>
+                        <th>Manufacturer</th>
+                        <th>Total Parts</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for hardware in hardwares %}
+                    <tr>
+                        <td>{{ hardware.hardware_no }}</td>
+                        <td>{{ hardware.name }}</td>
+                        <td>{{ hardware.manufacturer }}</td>
+                        <td>{{ hardware.total_parts }}</td>
+                        <td>
+                            <a href="{% url 'view_hardware_file' hardware.pk %}" target="_blank">View File</a>
+                        </td>
+
+                        
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    
+{% endblock %}
+
+{% block extra_js %}
+
+
+   
+
+    <script>
+        // Helper function to handle file selection and image display
+        function handleFileSelection(event) {
+            const files = event.target.files;
+            if (files.length > 0) {
+                const imageContainer = document.createElement('div');
+                for (let file of files) {
+                    const imgElement = document.createElement('img');
+                    imgElement.src = URL.createObjectURL(file);  
+                    imgElement.style.width = '100px';  
+                    imageContainer.appendChild(imgElement);
+                }
+                document.body.appendChild(imageContainer);  
+            } else {
+                alert('No files selected!');
+            }
+        }
+    
+        // Assign click listeners to each menu item
+        document.getElementById('via-cutsheet').addEventListener('click', function(event) {
+            event.preventDefault();
+            document.getElementById('fileInput').click();
+        });
+    
+        document.getElementById('via-excel-dimensions').addEventListener('click', function(event) {
+            event.preventDefault();
+            document.getElementById('fileInput').click();
+        });
+    
+        document.getElementById('via-utility-client-standard').addEventListener('click', function(event) {
+            event.preventDefault();
+            document.getElementById('fileInput').click();
+        });
+    
+        document.getElementById('via-excel-dimensions-assembly').addEventListener('click', function(event) {
+            event.preventDefault();
+            document.getElementById('fileInput').click();
+        });
+    
+        // Handle file input change event
+        document.getElementById('fileInput').addEventListener('change', handleFileSelection);
+    </script>
+
+
+{% endblock %}
