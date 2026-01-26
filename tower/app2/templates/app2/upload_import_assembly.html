@@ -128,7 +128,7 @@
         {% endif %}
         <form method="POST" enctype="multipart/form-data">
             {% csrf_token %}
-
+            <br>
             <label for="company_name">Company:</label>
             <select id="company_name" name="company_name" disabled>
                 <option value="{{ company_name }}">{{ company_name }}</option>

@@ -29,6 +29,7 @@ urlpatterns = [
     path('c2/', views.c2, name='c2'),
     path('hardwareform/', views.hardware_form, name='hardware_form'),
     path('check_hardware_exists/', views.check_hardware_exists, name='check_hardware_exists'),
+    path('get_hardware_details/', views.get_hardware_details, name='get_hardware_details'),
 
     path('get_subcategories_csv/', views.get_subcategories_csv, name='get_subcategories_csv'),
 
@@ -70,6 +71,7 @@ urlpatterns = [
     path('view-catalog-file/<int:pk>/', views.view_catalog_file, name='view_catalog_file'),
 
     path('hardware/', views.hardware_list, name='hardware_list'),
+    path('hardware/delete-items/', views.delete_hardware_items, name='delete_hardware_items'),
     path('upload_hardware/', views.upload_hardware, name='upload_hardware'),
     path('hardware/view-file/<int:pk>/', views.view_hardware_file, name='view_hardware_file'),
     path('tab5/', views.add_removals, name='tab5'),
@@ -93,6 +95,7 @@ urlpatterns = [
     path('delete_company/<int:pk>/', views.delete_company, name='delete_company'),
     
     path('general-catalog/', views.general_catalog_list, name='general_catalog_list'),
+    path('general-catalog/delete-items/', views.delete_general_catalog_items, name='delete_general_catalog_items'),
     path('view-3d-model/<int:catalog_id>/', views.view_3d_model, name='view_3d_model'),
 
     path('upload-general-catalog/', views.upload_general_catalog, name='upload_general_catalog'),
@@ -102,6 +105,7 @@ urlpatterns = [
     
     path('cutsheet-catalog/', views.cutsheet_list, name='cutsheet_list1'),
     path('upload-cutsheet/', views.upload_cutsheet, name='upload_cutsheet'),
+    path('cutsheet/delete-items/', views.delete_cutsheet_items, name='delete_cutsheet_items'),
     path('view-cutsheet-file/<int:pk>/', views.view_cutsheet_file, name='view_cutsheet_file'),
 
 ] 

@@ -133,7 +133,7 @@
         <form method="POST" enctype="multipart/form-data">
             {% csrf_token %}
             <input type="hidden" name="action" value="save_and_add">
-
+            <br>
             <label for="company_name">Company:</label>
             <select id="company_name" name="company_name" disabled>
                 <option value="{{ company_name }}">{{ company_name }}</option>
@@ -147,14 +147,10 @@
 
             <!-- Catalog dropdown -->
             <div id="catalog_select" style="display: {% if assembly_part.catalog_entry %}block{% else %}none{% endif %};">
-                <label for="catalog_entry">Choose Part:</label>
-                <select name="catalog_entry" id="catalog_entry">
-                    {% for c in catalogs %}
-                        <option value="{{ c.id }}"
-                            {% if assembly_part.catalog_entry and assembly_part.catalog_entry.id == c.id %}selected{% endif %}
-                            data-description="{{ c.part_description|default:'' }}">
-                            {{ c.part_number }}
-                        </option>
+                <label for="selected_part_no">Choose Part:</label>
+                <select name="selected_part_no" id="selected_part_no">
+                    {% for part in catalog_parts %}
+                        <option value="{{ part }}" {% if assembly_part.part_number == part %}selected{% endif %}>{{ part }}</option>
                     {% endfor %}
                 </select><br>
             </div>
@@ -245,9 +241,14 @@ function toggleCatalog() {
     const checked = document.getElementById('use_existing').checked;
     document.getElementById('catalog_select').style.display = checked ? 'block' : 'none';
     const partInput = document.getElementById('part_number');
+    const cutsheetInput = document.getElementById('cutsheet');  // ✅ Added
+    
     partInput.disabled = checked;
+    cutsheetInput.disabled = checked;  // ✅ Disable cutsheet when using existing catalog
+    
     if (!checked) {
         partInput.value = '';
+        cutsheetInput.value = '';  // ✅ Clear cutsheet input
     }
 }
 
@@ -268,7 +269,6 @@ document.getElementById('cutsheet').addEventListener('change', function(e) {
         
         preview.innerHTML = `File to upload: <strong>${fileName}</strong>`;
         
-        // Suggest proper naming if part number exists
         // Suggest proper naming if part number exists
         if (partNumber) {
             const suggestedName = `${partNumber}.pdf`;
@@ -291,32 +291,19 @@ document.getElementById('part_number').addEventListener('change', function() {
     }
 });
 
-// Auto-fill part number and description from selected catalog entry
+// Auto-fill part number from selected catalog entry
 document.addEventListener('DOMContentLoaded', () => {
     toggleCustomUnit();
     toggleCatalog();
 
-    const catalogSelect = document.getElementById('catalog_entry');
+    const catalogSelect = document.getElementById('selected_part_no');
     const partInput = document.getElementById('part_number');
-    const partDescription = document.getElementById('part_description');
 
     if (catalogSelect) {
-        // Function to update fields based on selected catalog
-        const updateFields = () => {
+        catalogSelect.addEventListener('change', () => {
             const selectedOption = catalogSelect.options[catalogSelect.selectedIndex];
-            if (selectedOption) {
-                partInput.value = selectedOption.text;
-                partDescription.value = selectedOption.dataset.description || '';
-            }
-        };
-
-        // Initial update if catalog is selected
-        if (document.getElementById('use_existing').checked) {
-            updateFields();
-        }
-
-        // Update on change
-        catalogSelect.addEventListener('change', updateFields);
+            partInput.value = selectedOption.value;  // Auto-fill part number
+        });
     }
 });
 </script>

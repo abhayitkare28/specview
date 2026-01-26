@@ -13,9 +13,9 @@
         .content {
             flex-grow: 1;
             padding: 30px;
-            margin-top: 100px;
+            margin-top: -40px;
             margin-bottom: 50px;
-            margin-left: 250px;
+            margin-left: 10px;
         }
         
         .form-container {
@@ -105,33 +105,46 @@
 {% block content %}
 
     <div class="content">
-        <div class="form-container">
-            <h2>Upload Cutsheet</h2>
-    
-            <!-- Display success message if it exists -->
-            {% if success_message %}
-                <div class="success-message">{{ success_message }}</div>
-            {% endif %}
-    
-            <!-- Display error message if there is any -->
-            {% if error_message %}
-                <div class="error-message">{{ error_message }}</div>
-            {% endif %}
-    
-            <form method="POST" enctype="multipart/form-data">
-                {% csrf_token %}
-    
-                <label for="pdf_file">Select Cutsheet:</label>
-                <input type="file" id="pdf_file" name="pdf_file" accept="application/pdf" required><br><br>
-    
-                <div class="button-container">
-                    <a href="{% url 'home' %}" class="button back-button">Back</a>
-                    <button type="submit" class="button submit-button">Upload Cutsheet</button>
-                </div>
-            </form>
-        </div>
+    <div class="form-container">
+        <h2>Upload Cutsheet</h2>
+
+        <!-- Display success message if it exists -->
+        {% if success_message %}
+            <div class="success-message">{{ success_message }}</div>
+        {% endif %}
+
+        <!-- Display error message if there is any -->
+        {% if error_message %}
+            <div class="error-message">{{ error_message }}</div>
+        {% endif %}
+
+        <form method="POST" enctype="multipart/form-data">
+            {% csrf_token %}
+
+            <br>
+
+            <label for="part_no">Part Number:</label>
+            <input type="text" id="part_no" name="part_no" required><br>
+
+            <label for="name">Name:</label>
+            <input type="text" id="name" name="name" required><br>
+
+            <label for="drawing_no">Drawing Number:</label>
+            <input type="text" id="drawing_no" name="drawing_no"><br>
+
+            <label for="cutsheet_file">Select Cutsheet File:</label>
+            <input type="file" id="cutsheet_file" name="cutsheet_file" 
+                   accept=".pdf,.xlsx,.xls,.csv,.docx,.jpg,.jpeg,.png" required><br><br>
+
+            <div class="button-container">
+                <a href="{% url 'cutsheet_list1' %}" class="button back-button">Back</a>
+                <button type="submit" class="button submit-button">Upload Cutsheet</button>
+            </div>
+        </form>
     </div>
-    
+</div>
+
+
 {% endblock %}
 
 {% block extra_js %}
@@ -188,6 +201,19 @@
     
         // Handle file input change event
         document.getElementById('fileInput').addEventListener('change', handleFileSelection);
+
+
+         setTimeout(function() {
+        let successMsg = document.querySelector('.success-message');
+        let errorMsg = document.querySelector('.error-message');
+        
+        if (successMsg) {
+            successMsg.style.display = 'none';
+        }
+        if (errorMsg) {
+            errorMsg.style.display = 'none';
+        }
+    }, 5000);
     </script>
 
 {% endblock %}

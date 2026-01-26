@@ -261,6 +261,50 @@
                 {% endif %}
             </div>
 
+            <div class="section-title">Strength & Unit</div>
+
+            <div class="form-group">
+                <label for="id_strength">Strength:</label>
+                {{ form.strength }}
+                {% if form.strength.errors %}
+                <div class="error-message">
+                    <i class="fas fa-exclamation-circle"></i>
+                    {% for error in form.strength.errors %}
+                        {{ error }}
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="form-group {% if form.unit.errors %}has-error{% endif %}">
+                <label for="id_unit">Unit:</label>
+                {{ form.unit }}
+                {% if form.unit.errors %}
+                <div class="error-message">
+                    <i class="fas fa-exclamation-circle"></i>
+                    {% for error in form.unit.errors %}
+                        {{ error }}
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="form-group {% if form.custom_unit.errors %}has-error{% endif %}" id="custom-unit-container" style="display: none;">
+                <label for="id_custom_unit">Custom Unit Name:</label>
+                {{ form.custom_unit }}
+                {% if form.custom_unit.errors %}
+                <div class="error-message">
+                    <i class="fas fa-exclamation-circle"></i>
+                    {% for error in form.custom_unit.errors %}
+                        {{ error }}
+                    {% endfor %}
+                </div>
+                {% endif %}
+                {% if form.custom_unit.help_text %}
+                <small class="help-text">{{ form.custom_unit.help_text }}</small>
+                {% endif %}
+            </div>
+
             <!-- GLB File Upload -->
             <div class="section-title">3D Model File</div>
             
@@ -386,6 +430,34 @@
 
 {% block extra_js %}
 <script>
+
+
+    // Custom unit visibility toggle
+    const unitSelect = document.getElementById('id_unit');
+    const customUnitContainer = document.getElementById('custom-unit-container');
+    const customUnitInput = document.getElementById('id_custom_unit');
+
+    function toggleCustomUnitInput() {
+        if (unitSelect && customUnitContainer && customUnitInput) {
+            if (unitSelect.value === 'CUSTOM') {
+                customUnitContainer.style.display = 'block';
+                customUnitInput.removeAttribute('hidden');
+                customUnitInput.required = true;
+            } else {
+                customUnitContainer.style.display = 'none';
+                customUnitInput.setAttribute('hidden', 'hidden');
+                customUnitInput.required = false;
+            }
+        }
+    }
+
+    // Initial check
+    if (unitSelect) {
+        toggleCustomUnitInput();
+        unitSelect.addEventListener('change', toggleCustomUnitInput);
+    }
+
+
     // Auto-hide messages after 5 seconds
     setTimeout(function() {
         let messages = document.getElementById('msg');
@@ -446,6 +518,19 @@
                 }
             });
             
+            // Custom unit validation
+            if (unitSelect && unitSelect.value === 'CUSTOM' && customUnitInput) {
+                if (!customUnitInput.value.trim()) {
+                    isValid = false;
+                    customUnitInput.style.borderColor = '#dc3545';
+                    customUnitInput.style.backgroundColor = '#fff5f5';
+                    
+                    if (!firstInvalidField) {
+                        firstInvalidField = customUnitInput;
+                    }
+                }
+            }
+            
             if (!isValid) {
                 event.preventDefault();
                 alert('Please fill in all required fields.');
@@ -454,6 +539,7 @@
                 }
             }
         });
+
 
         // File type validation for GLB files
         const glbFileInput = document.getElementById('id_glb_file');

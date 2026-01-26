@@ -141,6 +141,27 @@
             align-items: center;
         }
 
+    .delete-selected-btn {
+        background: linear-gradient(to right, var(--middle-blue) 0%, var(--dark-blue) 100%);
+        color: white;
+        border: none;
+        padding: 10px 20px;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 14px;
+        margin-left: 10px;
+    }
+
+    .delete-selected-btn:hover {
+        background-color: #245cd6;
+    }
+
+    .item-checkbox, #selectAll {
+        cursor: pointer;
+        width: 18px;
+        height: 18px;
+    }
+
     </style>
     {% endblock %}
 
@@ -153,10 +174,16 @@
         <div class="container-header">General Catalog</div>
         <div class="button-container">
             <a href="{% url 'upload_general_catalog' %}" class="add-assembly-btn">Add Part</a>
+            <button id="deleteSelectedBtn" class="delete-selected-btn" style="display: none;">
+                Delete Selected
+            </button>
         </div>
         <table class="material-order-table">
             <thead>
                 <tr>
+                    <th style="width: 50px;">
+                        <input type="checkbox" id="selectAll" title="Select All">
+                    </th>
                     <th>Part No</th>
                     <th>Name</th>
                     <th>Description</th>
@@ -167,6 +194,9 @@
             <tbody>
                 {% for item in general_catalogs %}
                 <tr>
+                    <td>
+                        <input type="checkbox" class="item-checkbox" data-id="{{ item.pk }}">
+                    </td>
                     <td>{{ item.part_no }}</td>
                     <td>{{ item.name }}</td>
                     <td>{{ item.description }}</td>
@@ -190,6 +220,10 @@
                         </div>
                     </td>
                 </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" style="text-align: center;">No items found</td>
+                </tr>
                 {% endfor %}
             </tbody>
         </table>
@@ -211,6 +245,107 @@
         window.open(url, '3DViewer', 
             `width=${width},height=${height},left=${left},top=${top},resizable=yes,scrollbars=yes`
         );
+    }
+
+    // Checkbox selection functionality
+    const selectAllCheckbox = document.getElementById('selectAll');
+    const itemCheckboxes = document.querySelectorAll('.item-checkbox');
+    const deleteBtn = document.getElementById('deleteSelectedBtn');
+    
+    // Toggle select all
+    if (selectAllCheckbox) {
+        selectAllCheckbox.addEventListener('change', function() {
+            itemCheckboxes.forEach(checkbox => {
+                checkbox.checked = this.checked;
+            });
+            updateDeleteButton();
+        });
+    }
+    
+    // Update select all state and delete button
+    itemCheckboxes.forEach(checkbox => {
+        checkbox.addEventListener('change', function() {
+            updateSelectAllState();
+            updateDeleteButton();
+        });
+    });
+
+
+    function updateSelectAllState() {
+        const checkedCount = document.querySelectorAll('.item-checkbox:checked').length;
+        const totalCount = itemCheckboxes.length;
+        
+        if (selectAllCheckbox) {
+            selectAllCheckbox.checked = checkedCount === totalCount && totalCount > 0;
+            selectAllCheckbox.indeterminate = checkedCount > 0 && checkedCount < totalCount;
+        }
+    }
+    
+    function updateDeleteButton() {
+        const checkedCount = document.querySelectorAll('.item-checkbox:checked').length;
+        if (deleteBtn) {
+            deleteBtn.style.display = checkedCount > 0 ? 'inline-block' : 'none';
+            deleteBtn.textContent = `Delete Selected (${checkedCount})`;
+        }
+    }
+    
+    // Delete selected items
+    if (deleteBtn) {
+        deleteBtn.addEventListener('click', function() {
+            const selectedIds = Array.from(document.querySelectorAll('.item-checkbox:checked'))
+                .map(cb => cb.dataset.id);
+            
+            if (selectedIds.length === 0) {
+                alert('Please select at least one item to delete');
+                return;
+            }
+            
+            const confirmMsg = `Are you sure you want to delete ${selectedIds.length} item(s)?`;
+            
+            if (confirm(confirmMsg)) {
+                deleteItems(selectedIds);
+            }
+        });
+    }
+    
+    function deleteItems(itemIds) {
+        fetch('{% url "delete_general_catalog_items" %}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: JSON.stringify({ item_ids: itemIds })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert(data.message);
+                // Reload the page to show updated list
+                window.location.reload();
+            } else {
+                alert('Error: ' + data.message);
+            }
+        })
+        .catch(error => {
+            alert('Error deleting items: ' + error);
+        });
+    }
+
+    // Get CSRF token from cookies
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
     }
     
     // Helper function to handle file selection and image display

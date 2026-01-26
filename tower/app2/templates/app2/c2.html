@@ -263,6 +263,130 @@
             display: none;
         }
 
+        .dimensions-display {
+        margin: 20px 0;
+        padding: 20px;
+        background-color: #f8f9fa;
+        border-radius: 8px;
+        border: 1px solid #dee2e6;
+    }
+    
+    .dimensions-display h4 {
+        margin-top: 0;
+        color: #333;
+        border-bottom: 2px solid #007bff;
+        padding-bottom: 10px;
+    }
+    
+    .dimensions-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+        gap: 15px;
+        margin-top: 15px;
+    }
+    
+    .dimension-item {
+        background: white;
+        padding: 12px;
+        border-radius: 4px;
+        border: 1px solid #e0e0e0;
+    }
+    
+    .dimension-label {
+        font-size: 0.85rem;
+        color: #666;
+        font-weight: 500;
+        margin-bottom: 4px;
+    }
+    
+    .dimension-value {
+        font-size: 1.1rem;
+        color: #333;
+        font-weight: 600;
+    }
+    
+    .custom-dimensions {
+        margin-top: 20px;
+        padding: 15px;
+        background: #fff3cd;
+        border-radius: 4px;
+        border: 1px solid #ffc107;
+    }
+    
+    .custom-dimensions h5 {
+        margin-top: 0;
+        color: #856404;
+    }
+    
+    .file-display {
+        margin: 20px 0;
+        padding: 20px;
+        background-color: #e7f3ff;
+        border-radius: 8px;
+        border: 1px solid #0066cc;
+    }
+    
+    .file-display h4 {
+        margin-top: 0;
+        color: #0066cc;
+    }
+    
+    .file-info {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        margin-top: 15px;
+    }
+    
+    .file-icon {
+        font-size: 3rem;
+        color: #0066cc;
+    }
+    
+    .file-details {
+        flex: 1;
+    }
+    
+    .file-name {
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: #333;
+        margin-bottom: 5px;
+    }
+    
+    .file-type {
+        font-size: 0.9rem;
+        color: #666;
+        text-transform: uppercase;
+    }
+    
+    .download-btn {
+        padding: 10px 20px;
+        background-color: #0066cc;
+        color: white;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-block;
+        transition: background-color 0.3s;
+    }
+    
+    .download-btn:hover {
+        background-color: #0052a3;
+    }
+    
+    .no-data-message {
+        text-align: center;
+        padding: 40px;
+        color: #666;
+        font-style: italic;
+    }
+    
+    #csv-data-section {
+        margin-top: 20px;
+    }
+
         /* Responsive Design */
         @media screen and (max-width: 768px) {
             .container {
@@ -334,22 +458,18 @@
             {% for message in messages %}
                 <div class="alert alert-success">
                     {{ message }}
+                    <span class="close-btn" onclick="this.parentElement.style.display='none';">&times;</span>
                 </div>
             {% endfor %}
         </div>
         {% endif %}
+        
         <div class="header">
             <span>Hardware From Existing</span>
-          
         </div>
     
         <div class="content">
-            <form method="POST" action="{% url 'c2' %}" enctype="multipart/form-data">
-                {% csrf_token %}
-
-                <label for="hardware-name">Enter Hardware Name</label>
-                <input type="text" id="hardware-name" name="name" required placeholder="e.g., Suspension Clamp Model X">
-
+            <div>
                 <h4>Type of Hardware</h4>
                 <div class="tabs">
                     <button type="button" class="tab active" data-type="Line & Tower Hardware" onclick="showOptions(this)" aria-label="Line & Tower Hardware">
@@ -388,25 +508,49 @@
                     {% endfor %}
                 </div>
 
-                
+                <!-- Hardware Details Section -->
+                <div id="hardware-details-section" style="display: none;">
+                    <div id="dimensions-display" class="dimensions-display">
+                        <h4><i class="fas fa-ruler-combined"></i> Hardware Dimensions</h4>
+                        <div id="dimensions-grid" class="dimensions-grid"></div>
+                        <div id="custom-dimensions-display" class="custom-dimensions" style="display: none;">
+                            <h5><i class="fas fa-plus-circle"></i> Custom Dimensions</h5>
+                            <div id="custom-dimensions-grid" class="dimensions-grid"></div>
+                        </div>
+                    </div>
 
-                <div id="csv-data-section">
-                    <h4>Sub-category Data (from CSV)</h4>
-                    <table id="csv-data-table">
-                        <thead></thead>
-                        <tbody></tbody>
-                    </table>
+                    <!-- File Display Section -->
+                    <div id="file-display" class="file-display" style="display: none;">
+                        <h4><i class="fas fa-file-alt"></i> Hardware File</h4>
+                        <div class="file-info">
+                            <div class="file-icon">
+                                <i id="file-icon-type" class="fas fa-file"></i>
+                            </div>
+                            <div class="file-details">
+                                <div class="file-name" id="file-name"></div>
+                                <div class="file-type" id="file-type"></div>
+                            </div>
+                            <a href="#" id="download-link" class="download-btn" download>
+                                <i class="fas fa-download"></i> Download File
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- CSV Data Section (only shown for CSV files) -->
+                    <div id="csv-data-section" style="display: none;">
+                        <h4>CSV Sub-category Data</h4>
+                        <table id="csv-data-table">
+                            <thead></thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
                 </div>
 
-                <div class="action-buttons">
-                    <button type="submit" class="save-button">
-                        <i class="fas fa-save"></i> Save Hardware
-                    </button>
-                </div>
-            </form>
+            </div>
         </div>
     </div>
 </div>
+
  {% endblock %}
 
 
@@ -458,27 +602,31 @@
 
     <script>
         function showOptions(buttonElement) {
-            const selectedType = buttonElement.getAttribute("data-type");
-    
-            // Hide all dropdowns
-            document.querySelectorAll(".hardware-select").forEach(select => {
-                select.classList.add("hidden");
-            });
-    
-            // Show matching one
-            const id = selectedType.toLowerCase().replace(/ & /g, '-').replace(/\s+/g, '-');
-            const targetSelect = document.getElementById(`${id}-options`);
-            if (targetSelect) {
-                targetSelect.classList.remove("hidden");
-            }
-    
-            // Set hidden input
-            document.getElementById("type_of_hardware").value = selectedType;
-    
-            // Highlight active tab
-            document.querySelectorAll(".tab").forEach(tab => tab.classList.remove("active"));
-            buttonElement.classList.add("active");
+        const selectedType = buttonElement.getAttribute("data-type");
+
+        // Hide all dropdowns
+        document.querySelectorAll(".hardware-select").forEach(select => {
+            select.classList.add("hidden");
+            select.selectedIndex = -1; // Clear selection
+        });
+
+        // Hide details section when switching tabs
+        document.getElementById('hardware-details-section').style.display = 'none';
+
+        // Show matching dropdown
+        const id = selectedType.toLowerCase().replace(/ & /g, '-').replace(/\s+/g, '-');
+        const targetSelect = document.getElementById(`${id}-options`);
+        if (targetSelect) {
+            targetSelect.classList.remove("hidden");
         }
+
+        // Set hidden input
+        document.getElementById("type_of_hardware").value = selectedType;
+
+        // Highlight active tab
+        document.querySelectorAll(".tab").forEach(tab => tab.classList.remove("active"));
+        buttonElement.classList.add("active");
+    }
     
         window.onload = function () {
             const activeTab = document.querySelector(".tab.active");
@@ -542,6 +690,7 @@
             }
         });
 
+
     </script>
     
 
@@ -554,6 +703,7 @@
             }
         }, 5000);
 
+
         // Close alert manually
         function closeAlert(el) {
             el.parentElement.style.display = 'none';
@@ -562,67 +712,178 @@
 
 <script>
 function hardwareSelected(selectElement) {
-    const selectedHardware = selectElement.value;
-    const table = document.getElementById('csv-data-table');
-    const section = document.getElementById('csv-data-section');
-    const thead = table.querySelector('thead');
-    const tbody = table.querySelector('tbody');
+        const selectedHardware = selectElement.value;
 
-    // Always clear and hide before starting
-    if (!selectedHardware || selectedHardware === "") {
-        section.style.display = 'none';
-        thead.innerHTML = '';
-        tbody.innerHTML = '';
-        return;
+        // Hide details if nothing selected
+        if (!selectedHardware || selectedHardware === "") {
+            document.getElementById('hardware-details-section').style.display = 'none';
+            return;
+        }
+
+        // Fetch hardware details
+        const url = `/get_hardware_details/?hardware_name=${encodeURIComponent(selectedHardware)}&t=${Date.now()}`;
+
+        fetch(url)
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    displayHardwareDetails(data);
+                } else {
+                    alert(`Error: ${data.error}`);
+                }
+            })
+            .catch(err => {
+                console.error('Error fetching hardware details:', err);
+                alert('Failed to load hardware details.');
+            });
+    }
+
+    function displayHardwareDetails(data) {
+        const detailsSection = document.getElementById('hardware-details-section');
+        const dimensionsGrid = document.getElementById('dimensions-grid');
+        const customDimensionsDisplay = document.getElementById('custom-dimensions-display');
+        const customDimensionsGrid = document.getElementById('custom-dimensions-grid');
+        const fileDisplay = document.getElementById('file-display');
+        const csvSection = document.getElementById('csv-data-section');
+
+        // Clear previous content
+        dimensionsGrid.innerHTML = '';
+        customDimensionsGrid.innerHTML = '';
+
+        // Display standard dimensions
+        if (Object.keys(data.dimensions).length > 0) {
+            for (const [label, value] of Object.entries(data.dimensions)) {
+                const dimensionItem = document.createElement('div');
+                dimensionItem.className = 'dimension-item';
+                dimensionItem.innerHTML = `
+                    <div class="dimension-label">${label}</div>
+                    <div class="dimension-value">${value}</div>
+                `;
+                dimensionsGrid.appendChild(dimensionItem);
+            }
+        } else {
+            dimensionsGrid.innerHTML = '<div class="no-data-message">No dimensions available</div>';
+        }
+
+        // Display custom dimensions
+        if (Object.keys(data.custom_dimensions).length > 0) {
+            customDimensionsDisplay.style.display = 'block';
+            for (const [key, value] of Object.entries(data.custom_dimensions)) {
+                const dimensionItem = document.createElement('div');
+                dimensionItem.className = 'dimension-item';
+                dimensionItem.innerHTML = `
+                    <div class="dimension-label">${key}</div>
+                    <div class="dimension-value">${value}</div>
+                `;
+                customDimensionsGrid.appendChild(dimensionItem);
+            }
+        } else {
+            customDimensionsDisplay.style.display = 'none';
+        }
+
+        // Display file information
+        if (data.file_info.has_file) {
+            fileDisplay.style.display = 'block';
+            
+            const fileType = data.file_info.file_type;
+            const fileIconElement = document.getElementById('file-icon-type');
+            
+            // Set appropriate icon
+            if (fileType === 'csv') {
+                fileIconElement.className = 'fas fa-file-csv';
+            } else if (fileType === 'pdf') {
+                fileIconElement.className = 'fas fa-file-pdf';
+            } else {
+                fileIconElement.className = 'fas fa-file';
+            }
+
+            document.getElementById('file-name').textContent = data.file_info.file_name.split('/').pop();
+            document.getElementById('file-type').textContent = `${fileType ? fileType.toUpperCase() : 'File'} Document`;
+            
+            const downloadLink = document.getElementById('download-link');
+            downloadLink.href = data.file_info.file_url;
+            downloadLink.download = data.file_info.file_name.split('/').pop();  // Keep for non-PDF files
+
+            // Handle file-specific display
+            if (fileType === 'pdf') {
+                // Directly show the PDF in the browser (open in new tab) without processing/extracting data
+                downloadLink.removeAttribute('download');  // Remove download attribute to open in browser
+                downloadLink.setAttribute('target', '_blank');  // Open in new tab
+                downloadLink.innerHTML = '<i class="fas fa-external-link-alt"></i> View PDF in Browser';  // Update link text/icon for clarity
+                csvSection.style.display = 'none';  // Ensure CSV section is hidden
+            } else if (fileType === 'csv') {
+                // Load and display CSV data (existing behavior)
+                downloadLink.setAttribute('download', data.file_info.file_name.split('/').pop());  // Ensure download for CSV
+                downloadLink.removeAttribute('target');  // Remove target for CSV (keep as download)
+                downloadLink.innerHTML = '<i class="fas fa-download"></i> Download File';  // Reset link text/icon
+                loadCSVData(data.hardware_name);
+            } else {
+                // For other file types, just show file info (download link remains)
+                downloadLink.setAttribute('download', data.file_info.file_name.split('/').pop());
+                downloadLink.removeAttribute('target');
+                downloadLink.innerHTML = '<i class="fas fa-download"></i> Download File';
+                csvSection.style.display = 'none';
+            }
+        } else {
+            fileDisplay.style.display = 'none';
+            csvSection.style.display = 'none';
+        }
+
+        // Show the details section
+        detailsSection.style.display = 'block';
+    }
+
+    function loadCSVData(hardwareName) {
+        const csvSection = document.getElementById('csv-data-section');
+        const table = document.getElementById('csv-data-table');
+        const thead = table.querySelector('thead');
+        const tbody = table.querySelector('tbody');
+
+        const url = `/get_subcategories_csv/?hardware_name=${encodeURIComponent(hardwareName)}&t=${Date.now()}`;
+
+        fetch(url)
+            .then(response => response.json())
+            .then(data => {
+                thead.innerHTML = '';
+                tbody.innerHTML = '';
+
+                if (data.success) {
+                    const rows = data.rows;
+
+                    if (rows.length > 0) {
+                        const headers = Object.keys(rows[0]);
+                        const headerRow = document.createElement('tr');
+                        headers.forEach(header => {
+                            const th = document.createElement('th');
+                            th.textContent = header.replace(/_/g, " ").toUpperCase();
+                            headerRow.appendChild(th);
+                        });
+                        thead.appendChild(headerRow);
+
+                        rows.forEach(row => {
+                            const tr = document.createElement('tr');
+                            headers.forEach(header => {
+                                const td = document.createElement('td');
+                                td.textContent = row[header];
+                                tr.appendChild(td);
+                            });
+                            tbody.appendChild(tr);
+                        });
+
+                        csvSection.style.display = 'block';
+                    }
+                } else {
+                    // If CSV can't be loaded (e.g., it's a PDF), just hide the section
+                    csvSection.style.display = 'none';
+                }
+            })
+            .catch(err => {
+                console.error('Error loading CSV data:', err);
+                csvSection.style.display = 'none';
+            });
     }
 
 
-    // Add a cache-buster to avoid fetch caching issues
-    const url = `/get_subcategories_csv/?hardware_name=${encodeURIComponent(selectedHardware)}&t=${Date.now()}`;
-
-    fetch(url)
-        .then(response => response.json())
-        .then(data => {
-            // Again, clear everything before populating
-            thead.innerHTML = '';
-            tbody.innerHTML = '';
-
-            if (data.success) {
-                const rows = data.rows;
-
-                if (rows.length > 0) {
-                    const headers = Object.keys(rows[0]);
-                    const headerRow = document.createElement('tr');
-                    headers.forEach(header => {
-                        const th = document.createElement('th');
-                        th.textContent = header.replace(/_/g, " ");
-                        headerRow.appendChild(th);
-                    });
-                    thead.appendChild(headerRow);
-
-                    rows.forEach(row => {
-                        const tr = document.createElement('tr');
-                        headers.forEach(header => {
-                            const td = document.createElement('td');
-                            td.textContent = row[header];
-                            tr.appendChild(td);
-                        });
-                        tbody.appendChild(tr);
-                    });
-                } else {
-                    tbody.innerHTML = '<tr><td colspan="100%">No data found in CSV.</td></tr>';
-                }
-
-                section.style.display = 'block';
-            } else {
-                alert(`Error: ${data.error}`);
-            }
-        })
-        .catch(err => {
-            console.error('Error fetching CSV:', err);
-            alert('Failed to load CSV data.');
-        });
-}
 </script>
 
 

@@ -149,15 +149,31 @@ class Assembly3DModel(models.Model):
         ('conductor', 'Conductor Protection'),
     ]
     
+    UNITS = [
+        ('LBS', 'LBS'),
+        ('KIP', 'KIP'),
+        ('KN', 'KN'),
+        ('N', 'N'),
+        ('KG', 'KG'),
+        ('FT', 'FT'),
+        ('IN', 'IN'),
+        ('CUSTOM', 'Custom'),
+    ]
+    
     name = models.CharField(max_length=255)
     part_type = models.CharField(max_length=100, choices=PART_TYPE_CHOICES)
     company = models.ForeignKey(Company, on_delete=models.CASCADE, related_name='assembly_3d_models')
     glb_file = models.FileField(upload_to='assemblies/3d_models/')
     
+    strength = models.FloatField(help_text="Strength value for this model", default=0.0)
+    unit = models.CharField(max_length=10, choices=UNITS, default='EA')
+    custom_unit = models.CharField(max_length=50, blank=True, null=True, help_text="Custom unit name")
+    
     # Dimensions
     length = models.CharField(max_length=50, null=True, blank=True, verbose_name="L (mm)")
     height = models.CharField(max_length=50, null=True, blank=True, verbose_name="H (mm)")
     width = models.CharField(max_length=50, null=True, blank=True, verbose_name="W (mm)")
+    depth = models.CharField(max_length=50, null=True, blank=True, verbose_name="Dept")
     j_dimension = models.CharField(max_length=50, null=True, blank=True, verbose_name="J (mm)")
     radius = models.CharField(max_length=50, null=True, blank=True, verbose_name="R (mm)")
     diameter = models.CharField(max_length=50, null=True, blank=True, verbose_name="Diameter (mm)")
@@ -181,6 +197,13 @@ class Assembly3DModel(models.Model):
     
     def __str__(self):
         return f"{self.name} - {self.company.name}"
+    
+    @property
+    def display_unit(self):
+        """Return the unit to display, handling custom units"""
+        if self.unit == 'CUSTOM' and self.custom_unit:
+            return self.custom_unit
+        return self.get_unit_display()
     
 class SelectedHardware(models.Model):
     name = models.CharField(max_length=255, unique=True)
@@ -546,9 +569,33 @@ class CreateHardware(models.Model):
     type_of_hardware = models.CharField(max_length=255)
     selected_options = models.TextField(blank=True)
     unit = models.CharField(max_length=20, choices=[('Inches', 'Inches')])
-    company = models.ForeignKey(Company, on_delete=models.CASCADE, related_name='hardwares')
+    company = models.ForeignKey('Company', on_delete=models.CASCADE, related_name='hardwares')
+    
+    # File uploads - now supports CSV or PDF
     csv_file = models.FileField(upload_to='hardware_sub_category/', null=True, blank=True)
-    glb_file = models.FileField(upload_to='hardware_glb_files/', null=True, blank=True)  # New field
+    glb_file = models.FileField(upload_to='hardware_glb_files/', null=True, blank=True)
+    
+    # Dimension fields
+    length = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    height = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    width = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    j_dimension = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    radius = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    diameter = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    b_dimension = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    f_dimension = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    pd_dimension = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    d_dimension = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    c_dimension = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    bd_dimension = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    t_diameter = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    t_dimension = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    s_dimension = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    s_diameter = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    bd_diameter = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    
+    # Custom dimensions stored as JSON
+    custom_dimensions = models.JSONField(null=True, blank=True, default=dict)
 
     def __str__(self):
         return self.name
@@ -583,13 +630,13 @@ class GLBModel(models.Model):
     
     
 class GeneralCatalog(models.Model):
-    part_no = models.CharField(max_length=50,blank=True)
+    part_no = models.CharField(max_length=50, blank=True)
     name = models.CharField(max_length=255)
     description = models.TextField(blank=True)
     manufacturer = models.CharField(max_length=255, blank=True)
     uom = models.CharField(max_length=20, blank=True, verbose_name="Unit of Measurement")
     file = models.FileField(upload_to='general_catalog/')
-    glb_file = models.FileField(upload_to='general_catalog_glb/', null=True, blank=True)  # New field
+    glb_file = models.FileField(upload_to='general_catalog_glb/', null=True, blank=True)
     file_type = models.CharField(
         max_length=20,
         choices=[
@@ -599,10 +646,20 @@ class GeneralCatalog(models.Model):
         ],
         default='excel'
     )
-    company = models.ForeignKey(Company, on_delete=models.CASCADE, related_name='general_catalog')
+    company = models.ForeignKey('Company', on_delete=models.CASCADE, related_name='general_catalog')
 
     def __str__(self):
         return f"{self.part_no} - {self.name}"
+    
+    def save(self, *args, **kwargs):
+        # Auto-detect file_type from file name if not set
+        if self.file and not self.file_type:
+            file_name = self.file.name
+            ext = os.path.splitext(file_name)[1].lower().replace('.', '')
+            if ext in ['pdf', 'csv', 'xlsx', 'xls']:
+                self.file_type = ext
+        super().save(*args, **kwargs)
+
     
 
 class CutsheetCatalog(models.Model):
@@ -615,7 +672,9 @@ class CutsheetCatalog(models.Model):
         choices=[
             ('pdf', 'PDF'),  
             ('docx', 'Word'),
-            ('image', 'Image'),  
+            ('image', 'Image'),
+            ('excel', 'Excel'),  # Added Excel
+            ('csv', 'CSV'),      # Added CSV
         ],
         default='pdf'
     )
@@ -624,3 +683,25 @@ class CutsheetCatalog(models.Model):
     def __str__(self):
         return f"{self.drawing_no} - {self.name}"
     
+    def save(self, *args, **kwargs):
+        # Auto-detect file_type from file name if not set
+        if self.file and not self.file_type:
+            file_name = self.file.name
+            ext = os.path.splitext(file_name)[1].lower().replace('.', '')
+            # Map extensions to file types
+            extension_map = {
+                'pdf': 'pdf',
+                'docx': 'docx',
+                'doc': 'docx',
+                'jpg': 'image',
+                'jpeg': 'image',
+                'png': 'image',
+                'gif': 'image',
+                'xlsx': 'excel',
+                'xls': 'excel',
+                'csv': 'csv',
+                'txt': 'csv'  # Treat txt as CSV for simplicity
+            }
+            if ext in extension_map:
+                self.file_type = extension_map[ext]
+        super().save(*args, **kwargs)

@@ -145,6 +145,63 @@ select:focus {
         font-weight: bold;
     }
 
+    .dimensions-section {
+        margin-top: 20px;
+        padding: 15px;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        background-color: #f9f9f9;
+    }
+    .dimensions-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+        gap: 15px;
+        margin-top: 10px;
+    }
+    .dimension-field {
+        display: flex;
+        flex-direction: column;
+    }
+    .dimension-field label {
+        font-size: 0.9rem;
+        margin-bottom: 5px;
+        color: #555;
+    }
+    .dimension-field input {
+        padding: 8px;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        font-size: 0.9rem;
+    }
+    .custom-dimensions {
+        margin-top: 20px;
+        padding: 15px;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        background-color: #f0f8ff;
+    }
+    .custom-dimension-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr auto;
+        gap: 10px;
+        margin-bottom: 10px;
+    }
+    .add-custom-btn, .remove-custom-btn {
+        padding: 8px 15px;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 0.9rem;
+    }
+    .add-custom-btn {
+        background-color: #28a745;
+        color: white;
+    }
+    .remove-custom-btn {
+        background-color: #dc3545;
+        color: white;
+    }
+
 /* Responsive adjustments */
 @media (max-width: 768px) {
     .page-wrapper {
@@ -248,13 +305,104 @@ select:focus {
                     <option value="Conductor Protection">Conductor Protection</option>
                 </select>
 
-                <label for="csv-upload">Upload CSV File*</label>
-                <input type="file" id="csv-upload" name="csv_file" accept=".csv" required onchange="validateCSV()">
+                <label for="file-upload">Upload CSV or PDF File*</label>
+                <input type="file" id="file-upload" name="file_upload" accept=".csv,.pdf" required onchange="validateFile()">
                 <div id="file-error" class="error-message" style="color: red; display: none;"></div>
                 
                 <label for="glb-upload">Upload 3D Model (GLB File) - Optional</label>
                 <input type="file" id="glb-upload" name="glb_file" accept=".glb" onchange="validateGLB()">
                 <div id="glb-error" class="error-message" style="color: red; display: none;"></div>
+
+                <!-- Hardware Dimensions Section -->
+                <div class="dimensions-section">
+                    <h3 style="margin-top: 0; color: #333;">Hardware Dimensions</h3>
+                    <p style="font-size: 0.9rem; color: #666;">Enter applicable dimensions (leave blank if not applicable)</p>
+                    
+                    <div class="dimensions-grid">
+                        <div class="dimension-field">
+                            <label for="length">Length</label>
+                            <input type="number" step="0.01" id="length" name="length" placeholder="0.00">
+                        </div>
+                        <div class="dimension-field">
+                            <label for="height">Height</label>
+                            <input type="number" step="0.01" id="height" name="height" placeholder="0.00">
+                        </div>
+                        <div class="dimension-field">
+                            <label for="width">Width</label>
+                            <input type="number" step="0.01" id="width" name="width" placeholder="0.00">
+                        </div>
+                        <div class="dimension-field">
+                            <label for="j_dimension">J Dimension</label>
+                            <input type="number" step="0.01" id="j_dimension" name="j_dimension" placeholder="0.00">
+                        </div>
+                        <div class="dimension-field">
+                            <label for="radius">Radius</label>
+                            <input type="number" step="0.01" id="radius" name="radius" placeholder="0.00">
+                        </div>
+                        <div class="dimension-field">
+                            <label for="diameter">Diameter</label>
+                            <input type="number" step="0.01" id="diameter" name="diameter" placeholder="0.00">
+                        </div>
+                        <div class="dimension-field">
+                            <label for="b_dimension">B Dimension</label>
+                            <input type="number" step="0.01" id="b_dimension" name="b_dimension" placeholder="0.00">
+                        </div>
+                        <div class="dimension-field">
+                            <label for="f_dimension">F Dimension</label>
+                            <input type="number" step="0.01" id="f_dimension" name="f_dimension" placeholder="0.00">
+                        </div>
+                        <div class="dimension-field">
+                            <label for="pd_dimension">PD Dimension</label>
+                            <input type="number" step="0.01" id="pd_dimension" name="pd_dimension" placeholder="0.00">
+                        </div>
+                        <div class="dimension-field">
+                            <label for="d_dimension">D Dimension</label>
+                            <input type="number" step="0.01" id="d_dimension" name="d_dimension" placeholder="0.00">
+                        </div>
+                        <div class="dimension-field">
+                            <label for="c_dimension">C Dimension</label>
+                            <input type="number" step="0.01" id="c_dimension" name="c_dimension" placeholder="0.00">
+                        </div>
+                        <div class="dimension-field">
+                            <label for="bd_dimension">BD Dimension</label>
+                            <input type="number" step="0.01" id="bd_dimension" name="bd_dimension" placeholder="0.00">
+                        </div>
+                        <div class="dimension-field">
+                            <label for="t_diameter">T Diameter</label>
+                            <input type="number" step="0.01" id="t_diameter" name="t_diameter" placeholder="0.00">
+                        </div>
+                        <div class="dimension-field">
+                            <label for="t_dimension">T Dimension</label>
+                            <input type="number" step="0.01" id="t_dimension" name="t_dimension" placeholder="0.00">
+                        </div>
+                        <div class="dimension-field">
+                            <label for="s_dimension">S Dimension</label>
+                            <input type="number" step="0.01" id="s_dimension" name="s_dimension" placeholder="0.00">
+                        </div>
+                        <div class="dimension-field">
+                            <label for="s_diameter">S Diameter</label>
+                            <input type="number" step="0.01" id="s_diameter" name="s_diameter" placeholder="0.00">
+                        </div>
+                        <div class="dimension-field">
+                            <label for="bd_diameter">BD Diameter</label>
+                            <input type="number" step="0.01" id="bd_diameter" name="bd_diameter" placeholder="0.00">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Custom Dimensions Section -->
+                <div class="custom-dimensions">
+                    <h3 style="margin-top: 0; color: #333;">Custom Dimensions</h3>
+                    <p style="font-size: 0.9rem; color: #666;">Add any additional custom dimensions</p>
+                    
+                    <div id="custom-dimensions-container"></div>
+                    
+                    <button type="button" class="add-custom-btn" onclick="addCustomDimension()">
+                        <i class="fas fa-plus"></i> Add Custom Dimension
+                    </button>
+                    
+                    <input type="hidden" id="custom_dimension_count" name="custom_dimension_count" value="0">
+                </div>
 
                 <div class="action-buttons">
                     <button type="submit" class="save-button" id="submit-button">
@@ -269,6 +417,8 @@ select:focus {
 
 {% block extra_js %}
 <script>
+    let customDimensionCount = 0;
+
     // Auto-hide the alert after 5 seconds
     setTimeout(function() {
         const alertBox = document.getElementById('alert-container');
@@ -303,18 +453,21 @@ select:focus {
         }
     }
 
-    // Validate CSV file
-    function validateCSV() {
-        const fileInput = document.getElementById('csv-upload');
+    // Validate file (CSV or PDF)
+    function validateFile() {
+        const fileInput = document.getElementById('file-upload');
         const file = fileInput.files[0];
         const errorElement = document.getElementById('file-error');
         
-        if (file && !file.name.toLowerCase().endsWith('.csv')) {
-            errorElement.textContent = 'Please upload a valid CSV file (.csv extension required)';
-            errorElement.style.display = 'block';
-            fileInput.value = '';
-        } else {
-            errorElement.style.display = 'none';
+        if (file) {
+            const fileName = file.name.toLowerCase();
+            if (!fileName.endsWith('.csv') && !fileName.endsWith('.pdf')) {
+                errorElement.textContent = 'Please upload a valid CSV or PDF file';
+                errorElement.style.display = 'block';
+                fileInput.value = '';
+            } else {
+                errorElement.style.display = 'none';
+            }
         }
     }
 
@@ -333,6 +486,35 @@ select:focus {
         }
     }
 
+    // Add custom dimension field
+    function addCustomDimension() {
+        const container = document.getElementById('custom-dimensions-container');
+        const count = customDimensionCount;
+        
+        const row = document.createElement('div');
+        row.className = 'custom-dimension-row';
+        row.id = `custom-row-${count}`;
+        row.innerHTML = `
+            <input type="text" name="custom_key_${count}" placeholder="Dimension Name (e.g., custom_1)" required>
+            <input type="number" step="0.01" name="custom_value_${count}" placeholder="Value" required>
+            <button type="button" class="remove-custom-btn" onclick="removeCustomDimension(${count})">
+                <i class="fas fa-trash"></i>
+            </button>
+        `;
+        
+        container.appendChild(row);
+        customDimensionCount++;
+        document.getElementById('custom_dimension_count').value = customDimensionCount;
+    }
+
+    // Remove custom dimension field
+    function removeCustomDimension(index) {
+        const row = document.getElementById(`custom-row-${index}`);
+        if (row) {
+            row.remove();
+        }
+    }
+
     // Form validation
     document.getElementById('hardwareForm').addEventListener('submit', function(e) {
         const nameError = document.getElementById('name-error');
@@ -345,6 +527,5 @@ select:focus {
         }
     });
 </script>
-
 
 {% endblock %}

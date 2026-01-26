@@ -242,89 +242,88 @@
 
 {% block content %}
 
-    <div class="content">
-        <div class="form-container">
-            <h2>Add Part to Assembly {{ assembly.assembly_idd }}</h2>
-            <form method="POST" enctype="multipart/form-data">
-                {% csrf_token %}
-    
-                <label for="company_name">Company:</label>
-                <select id="company_name" name="company_name" disabled>
-                    <option value="{{ company_name }}">{{ company_name }}</option>
-                </select><br><br>
+  <div class="content">
+    <div class="form-container">
+        <h2>Add Part to Assembly {{ assembly.assembly_idd }}</h2>
+        <form method="POST" enctype="multipart/form-data">
+            {% csrf_token %}
 
-                <label>
-                    <input type="checkbox" id="use_existing" name="use_existing" value="yes" onchange="toggleCatalog()"> Select from Existing Catalog
-                </label><br>
+            <label for="company_name">Company:</label>
+            <select id="company_name" name="company_name" disabled>
+                <option value="{{ company_name }}">{{ company_name }}</option>
+            </select><br><br>
 
-                <!-- Catalog dropdown -->
-                <div id="catalog_select" style="display:none;">
-                    <label for="catalog_entry">Choose Part:</label>
-                    <select name="catalog_entry" id="catalog_entry">
-                        {% for c in catalogs %}
-                            <option value="{{ c.id }}">{{ c.part_number }}</option>
-                        {% endfor %}
-                    </select><br>
-                </div>
-                <br>
-    
-                <label for="part_number">Part Number:</label>
-                <input type="text" id="part_number" name="part_number" required><br>
-    
-                <label for="part_description">Part Description:</label>
-                <textarea id="part_description" name="part_description" required></textarea><br>
-    
-                <label for="count">Count:</label>
-                <input type="number" id="count" name="count"><br>
-    
-                <label for="item">Item:</label>
-                <input type="text" id="item" name="item"><br>
-    
-                <label for="unit">Unit:</label>
-                <select id="unit" name="unit" onchange="toggleCustomUnit()">
-                    <option value="EA">EA (Each)</option>
-                    <option value="KG">KG (Kilogram)</option>
-                    <option value="LBS">LBS (Pounds)</option>
-                    <option value="FT">FT (Feet)</option>
-                    <option value="IN">IN (Inches)</option>
-                    <option value="CUSTOM">Custom</option>
+            <label>
+                <input type="checkbox" id="use_existing" name="use_existing" value="yes" onchange="toggleCatalog()"> Select from Existing Catalog
+            </label><br>
+
+            <!-- Catalog dropdown -->
+            <div id="catalog_select" style="display:none;">
+                <label for="selected_part_no">Choose Part:</label>
+                <select name="selected_part_no" id="selected_part_no">
+                    {% for part in catalog_parts %}
+                        <option value="{{ part }}">{{ part }}</option>
+                    {% endfor %}
                 </select><br>
-                <label for="custom_unit" id="custom_unit_label" style="display: none;">Custom Unit:</label>
-                <input type="text" id="custom_unit" name="custom_unit" style="display: none;"><br>
-                <label for="qty">Quantity:</label>
-                <input type="number" id="qty" name="qty" required><br>
-                <label for="no_of_assemblies">No of Assemblies:</label>
-                <input type="number" id="no_of_assemblies" name="no_of_assemblies" required value="{{ total }}"><br>
-                <label for="assembly_total">Assembly Total:</label>
-                <input type="number" step="0.01" id="assembly_total" name="assembly_total" value="0" readonly><br>
-                
-                <label for="cutsheet">Cutsheet:</label>
-                <input type="file" id="cutsheet" name="cutsheet" accept=".pdf"><br>
-                {% if assembly_part.cutsheet %}
-                    <p>Current file: <a href="{{ assembly_part.cutsheet.url }}" target="_blank">{{ assembly_part.cutsheet.name }}</a></p>
+            </div>
+            <br>
+
+            <label for="part_number">Part Number:</label>
+            <input type="text" id="part_number" name="part_number" required><br>
+
+            <label for="part_description">Part Description:</label>
+            <textarea id="part_description" name="part_description" required></textarea><br>
+
+            <label for="count">Count:</label>
+            <input type="number" id="count" name="count"><br>
+
+            <label for="item">Item:</label>
+            <input type="text" id="item" name="item"><br>
+
+            <label for="unit">Unit:</label>
+            <select id="unit" name="unit" onchange="toggleCustomUnit()">
+                <option value="EA">EA (Each)</option>
+                <option value="KG">KG (Kilogram)</option>
+                <option value="LBS">LBS (Pounds)</option>
+                <option value="FT">FT (Feet)</option>
+                <option value="IN">IN (Inches)</option>
+                <option value="CUSTOM">Custom</option>
+            </select><br>
+            <label for="custom_unit" id="custom_unit_label" style="display: none;">Custom Unit:</label>
+            <input type="text" id="custom_unit" name="custom_unit" style="display: none;"><br>
+            <label for="qty">Quantity:</label>
+            <input type="number" id="qty" name="qty" required><br>
+            <label for="no_of_assemblies">No of Assemblies:</label>
+            <input type="number" id="no_of_assemblies" name="no_of_assemblies" required value="{{ total }}"><br>
+            <label for="assembly_total">Assembly Total:</label>
+            <input type="number" step="0.01" id="assembly_total" name="assembly_total" value="0" readonly><br>
+            
+            <label for="cutsheet">Cutsheet:</label>
+            <input type="file" id="cutsheet" name="cutsheet" accept=".pdf"><br>
+            {% if assembly_part.cutsheet %}
+                <p>Current file: <a href="{{ assembly_part.cutsheet.url }}" target="_blank">{{ assembly_part.cutsheet.name }}</a></p>
+            {% endif %}
+            <p class="help-text">
+                {% if assembly_part.part_number %}
+                    PDFs should be named as: {{ assembly_part.part_number }}.pdf
+                {% else %}
+                    When saving, the cutsheet will be stored as [partnumber].pdf in the catalog
                 {% endif %}
-                <p class="help-text">
-                    {% if assembly_part.part_number %}
-                        PDFs should be named as: {{ assembly_part.part_number }}.pdf
-                    {% else %}
-                        When saving, the cutsheet will be stored as [partnumber].pdf in the catalog
-                    {% endif %}
-                </p>
+            </p>
 
-                <input type="hidden" name="action" value="">
+            <input type="hidden" name="action" value="">
 
-                <div class="button-container">
-                    <a href="{% url 'tab2' %}" class="button back-button">Back</a>
-                    <button type="submit" name="action" value="save_and_add" class="submit-button">Save & Add to Current Assembly</button>
-        <!-- Without saving -->
-                    <button type="button" class="submit-button" onclick="confirmNoSave()">Add to Current Assembly Without Save</button>
-                    <button type="submit" name="action" value="no_save_submit" id="no_save_submit" style="display: none;"></button>
-
-                </div>
-            </form>
-        </div>
+            <div class="button-container">
+                <a href="{% url 'tab2' %}" class="button back-button">Back</a>
+                <button type="submit" name="action" value="save_and_add" class="submit-button">Save & Add to Current Assembly</button>
+                <!-- Without saving -->
+                <button type="button" class="submit-button" onclick="confirmNoSave()">Add to Current Assembly Without Save</button>
+                <button type="submit" name="action" value="no_save_submit" id="no_save_submit" style="display: none;"></button>
+            </div>
+        </form>
     </div>
-    
+</div>
+
 <div id="confirm_modal" style="display:none;">
     <div>
         <p>Are you sure you want to add this part without saving into a catalog?</p>
@@ -349,6 +348,7 @@
 </div>
 
 
+
 {% endblock %}
 
 {% block extra_js %}
@@ -364,7 +364,7 @@ function toggleCustomUnit() {
         input.style.display = 'block';
     } else {
         label.style.display = 'none';
-        input.display = 'none';
+        input.style.display = 'none';
     }
 }
 
@@ -372,41 +372,44 @@ function toggleCatalog() {
     const checked = document.getElementById('use_existing').checked;
     document.getElementById('catalog_select').style.display = checked ? 'block' : 'none';
     const partInput = document.getElementById('part_number');
+    const cutsheetInput = document.getElementById('cutsheet');
     partInput.disabled = checked;
+    cutsheetInput.disabled = checked;
     if (!checked) {
         partInput.value = '';
+        cutsheetInput.value = '';
     }
 }
 
 // Modify the form submission to show catalog selection
 function showCatalogModal() {
-        document.getElementById('catalog_modal').classList.add('show');
-    }
+    document.getElementById('catalog_modal').classList.add('show');
+}
     
-    function closeCatalogModal() {
-        document.getElementById('catalog_modal').classList.remove('show');
-    }
+function closeCatalogModal() {
+    document.getElementById('catalog_modal').classList.remove('show');
+}
     
-    function saveToCatalog() {
-        const catalogType = document.getElementById('catalog_type').value;
-        const form = document.querySelector('form');
-        
-        let input = document.createElement('input');
-        input.type = 'hidden';
-        input.name = 'catalog_type';
-        input.value = catalogType;
-        form.appendChild(input);
-        
-        document.querySelector('input[name="action"]').value = 'save_and_add';
-        form.submit();
-        closeCatalogModal();
-    }
+function saveToCatalog() {
+    const catalogType = document.getElementById('catalog_type').value;
+    const form = document.querySelector('form');
     
-    // Update your existing button click handler to use showCatalogModal()
-    document.querySelector('button[value="save_and_add"]').addEventListener('click', function(e) {
-        e.preventDefault();
-        showCatalogModal();
-    });
+    let input = document.createElement('input');
+    input.type = 'hidden';
+    input.name = 'catalog_type';
+    input.value = catalogType;
+    form.appendChild(input);
+    
+    document.querySelector('input[name="action"]').value = 'save_and_add';
+    form.submit();
+    closeCatalogModal();
+}
+    
+  // Update your existing button click handler to use showCatalogModal()
+document.querySelector('button[value="save_and_add"]').addEventListener('click', function(e) {
+    e.preventDefault();
+    showCatalogModal();
+});
     
 // Show filename preview for cutsheet upload
 document.getElementById('cutsheet').addEventListener('change', function(e) {
@@ -424,7 +427,6 @@ document.getElementById('cutsheet').addEventListener('change', function(e) {
         
         preview.innerHTML = `File to upload: <strong>${fileName}</strong>`;
         
-        // Suggest proper naming if part number exists
         // Suggest proper naming if part number exists
         if (partNumber) {
             const suggestedName = `${partNumber}.pdf`;
@@ -447,13 +449,12 @@ document.getElementById('part_number').addEventListener('change', function() {
     }
 });
 
-// Auto-fill part number and description on catalog change
+// Auto-fill part number on catalog change
 document.addEventListener('DOMContentLoaded', () => {
     const form = document.querySelector('form');
-    const catalogSelect = document.getElementById('catalog_entry');
+    const catalogSelect = document.getElementById('selected_part_no');
     const partInput = document.getElementById('part_number');
-    const partDescription = document.getElementById('part_description');
-
+    
     // Ensure disabled fields are included in form submission
     form.addEventListener('submit', function() {
         const disabledFields = form.querySelectorAll('input:disabled, select:disabled, textarea:disabled');
@@ -463,18 +464,9 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     if (catalogSelect) {
-        // Create a mapping of catalog IDs to descriptions
-        const catalogDescriptions = {
-            {% for c in catalogs %}
-                '{{ c.id }}': `{{ c.part_description|default:""|escapejs }}`,
-            {% endfor %}
-        };
-
         catalogSelect.addEventListener('change', () => {
             const selectedOption = catalogSelect.options[catalogSelect.selectedIndex];
-            partInput.value = selectedOption.text;
-            // Auto-fill the description from the selected catalog entry
-            partDescription.value = catalogDescriptions[selectedOption.value] || '';
+            partInput.value = selectedOption.value;  // Auto-fill part number
         });
     }
 });
@@ -542,31 +534,30 @@ function confirmNoSave() {
         qtyInput.addEventListener('input', updateAssemblyTotal);
         noOfAssembliesInput.addEventListener('input', updateAssemblyTotal);
     });
-    </script>
+</script>
     
 
-    <script>
-        function toggleCustomUnit() {
-            var unitSelect = document.getElementById("unit");
-            var customUnitInput = document.getElementById("custom_unit");
-            var customUnitLabel = document.getElementById("custom_unit_label");
-        
-            if (unitSelect.value === "CUSTOM") {
-                customUnitInput.style.display = "block";
-                customUnitLabel.style.display = "block";
-                customUnitInput.setAttribute("required", "required");
-            } else {
-                customUnitInput.style.display = "none";
-                customUnitLabel.style.display = "none";
-                customUnitInput.removeAttribute("required");
-            }
+<script>
+    function toggleCustomUnit() {
+        var unitSelect = document.getElementById("unit");
+        var customUnitInput = document.getElementById("custom_unit");
+        var customUnitLabel = document.getElementById("custom_unit_label");
+    
+        if (unitSelect.value === "CUSTOM") {
+            customUnitInput.style.display = "block";
+            customUnitLabel.style.display = "block";
+            customUnitInput.setAttribute("required", "required");
+        } else {
+            customUnitInput.style.display = "none";
+            customUnitLabel.style.display = "none";
+            customUnitInput.removeAttribute("required");
         }
-        
-        // Ensure the correct field is shown on page load
-        document.addEventListener("DOMContentLoaded", function() {
-            toggleCustomUnit();
-        });
-    </script>
-        
+    }
+    
+    // Ensure the correct field is shown on page load
+    document.addEventListener("DOMContentLoaded", function() {
+        toggleCustomUnit();
+    });
+</script>
 
 {% endblock %}

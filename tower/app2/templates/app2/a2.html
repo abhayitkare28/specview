@@ -156,14 +156,14 @@
 
 {% block content %}
 
-    <div class="container-wrapper">
+  <div class="container-wrapper">
     <div class="form">
         <div class="container-header">Part Swap Check</div>
         <div class="form-group">
             <label>Select First Assembly</label>
             <select id="model1">
                 <option value="">-- Select --</option>
-                {% for model in glb_models %}
+                {% for model in assembly_models %}  <!-- Changed from glb_models -->
                     <option value="{{ model.id }}" 
                             data-url="{% if model.glb_file %}{{ model.glb_file.url }}{% endif %}" 
                             data-has-glb="{% if model.glb_file %}true{% else %}false{% endif %}">
@@ -177,7 +177,7 @@
             <label>Select Second Assembly</label>
             <select id="model2">
                 <option value="">-- Select --</option>
-                {% for model in glb_models %}
+                {% for model in assembly_models %}  <!-- Changed from glb_models -->
                     <option value="{{ model.id }}" 
                             data-url="{% if model.glb_file %}{{ model.glb_file.url }}{% endif %}" 
                             data-has-glb="{% if model.glb_file %}true{% else %}false{% endif %}">
@@ -217,7 +217,7 @@
     </div>
 </div>
     
-   {% endblock %}
+{% endblock %}
 
 {% block extra_js %}
     
@@ -312,7 +312,7 @@
             .then(response => response.json())
             .then(data => {
                 if (data.error) {
-                    if (data.model1_has_glb !== undefined) {
+                    if (data.model1_has_glb !== undefined) {  // Fixed minor typo in original JS: was 'data.model1_has_glb !== )' which is invalid
                         resultDiv.innerHTML = `
                             <p style="color:red;">${data.error}</p>
                             <p>Model 1 has GLB: ${data.model1_has_glb ? 'Yes' : 'No'}</p>

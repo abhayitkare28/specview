@@ -31,7 +31,15 @@ class CutsheetUploadForm(forms.Form):
 
 
 class UploadCutsheet(forms.Form):
-    pdf_file = forms.FileField(label="Select a PDF", widget=forms.ClearableFileInput(attrs={'accept': 'application/pdf'}))
+    cutsheet_file = forms.FileField(
+        label="Select Cutsheet File",
+        widget=forms.ClearableFileInput(attrs={
+            'accept': '.pdf,.xlsx,.xls,.csv,.docx,.jpg,.jpeg,.png'
+        })
+    )
+    part_no = forms.CharField(max_length=50, required=True, label="Part Number")
+    name = forms.CharField(max_length=255, required=True, label="Name")
+    drawing_no = forms.CharField(max_length=50, required=False, label="Drawing Number")
 
 
 from .models import StuNo
@@ -86,14 +94,18 @@ from django.db import IntegrityError
 class Assembly3DModelForm(forms.ModelForm):
     class Meta:
         model = Assembly3DModel
-        fields = ['name', 'part_type', 'glb_file', 'length', 'height', 'width', 
-                 'j_dimension', 'radius', 'diameter', 'b_dimension', 'f_dimension',
-                 'pd_dimension', 'd_dimension', 'c_dimension', 'bd_dimension',
-                 't_diameter', 't_dimension', 's_dimension', 's_diameter', 'bd_diameter']
+        fields = ['name', 'part_type', 'glb_file', 'strength', 'unit', 'custom_unit',
+                 'length', 'height', 'width', 'j_dimension', 'radius', 'diameter', 
+                 'b_dimension', 'f_dimension', 'pd_dimension', 'd_dimension', 
+                 'c_dimension', 'bd_dimension', 't_diameter', 't_dimension', 
+                 's_dimension', 's_diameter', 'bd_diameter']
         widgets = {
             'name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Enter model name'}),
             'part_type': forms.Select(attrs={'class': 'form-control'}),
             'glb_file': forms.FileInput(attrs={'class': 'form-control', 'accept': '.glb'}),
+            'strength': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'placeholder': '0.00'}),
+            'unit': forms.Select(attrs={'class': 'form-control'}),
+            'custom_unit': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Enter custom unit'}),
         }
     
     def __init__(self, *args, **kwargs):
@@ -102,14 +114,27 @@ class Assembly3DModelForm(forms.ModelForm):
         
         # Add form-control class to all dimension fields
         for field_name, field in self.fields.items():
-            if field_name not in ['name', 'part_type', 'glb_file']:
+            if field_name not in ['name', 'part_type', 'glb_file', 'strength', 'unit', 'custom_unit']:
                 field.widget.attrs['class'] = 'form-control dimension-field'
                 field.widget.attrs['placeholder'] = field.label
+        
+        # Hide custom_unit field initially if unit is not CUSTOM
+        if 'unit' in self.initial and self.initial['unit'] != 'CUSTOM':
+            self.fields['custom_unit'].widget = forms.HiddenInput()
     
     def clean(self):
         cleaned_data = super().clean()
         name = cleaned_data.get('name')
         part_type = cleaned_data.get('part_type')
+        unit = cleaned_data.get('unit')
+        custom_unit = cleaned_data.get('custom_unit')
+        
+        # Custom unit validation
+        if unit == 'CUSTOM' and not custom_unit:
+            self.add_error('custom_unit', 'Custom unit name is required when CUSTOM unit is selected.')
+        elif unit != 'CUSTOM' and custom_unit:
+            # Clear custom_unit if not needed
+            cleaned_data['custom_unit'] = None
         
         # Check for duplicate before saving
         if name and part_type and self.company:
@@ -125,7 +150,6 @@ class Assembly3DModelForm(forms.ModelForm):
                 existing_model = existing_model.exclude(pk=self.instance.pk)
             
             if existing_model.exists():
-                # Add error to both name and part_type fields for better visibility
                 self.add_error(
                     'name', 
                     f'A 3D model with this name and part type already exists. Please choose a different name or part type.'
@@ -141,11 +165,15 @@ class Assembly3DModelForm(forms.ModelForm):
         instance = super().save(commit=False)
         if self.company:
             instance.company = self.company
+        
+        # Handle custom unit logic
+        if instance.unit != 'CUSTOM':
+            instance.custom_unit = None
+        
         if commit:
             try:
                 instance.save()
             except IntegrityError:
-                # This should not happen if clean() method works properly
                 raise forms.ValidationError(
                     "A 3D model with this name and part type already exists for your company."
                 )

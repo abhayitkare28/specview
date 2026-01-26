@@ -76,21 +76,48 @@
             text-decoration: none; /* No underline */
         }
 
+        .delete-selected-btn {
+            background: linear-gradient(to right, var(--middle-blue) 0%, var(--dark-blue) 100%);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            margin-left: 10px;
+        }
+
+        .delete-selected-btn:hover {
+            background-color: #245cd6;
+        }
+
+        .item-checkbox, #selectAll {
+            cursor: pointer;
+            width: 18px;
+            height: 18px;
+        }
+
     </style>
 
     {% endblock %}
 
 {% block content %}
 
-    <div class="container-wrapper">
+<div class="container-wrapper">
     <div class="content-container">
         <div class="container-header">Cutsheet Catalog</div>
         <div class="button-container">
             <a href="{% url 'upload_cutsheet' %}" class="add-assembly-btn">Add Cutsheet</a>
+            <button id="deleteSelectedBtn" class="delete-selected-btn" style="display: none;">
+                Delete Selected
+            </button>
         </div>
         <table class="material-order-table">
             <thead>
                 <tr>
+                    <th style="width: 50px;">
+                        <input type="checkbox" id="selectAll" title="Select All">
+                    </th>
                     <th>Part No</th>
                     <th>Drawing No</th>
                     <th>Name</th>
@@ -100,6 +127,9 @@
             <tbody>
                 {% for cutsheet in cutsheets %}
                 <tr>
+                    <td>
+                        <input type="checkbox" class="item-checkbox" data-id="{{ cutsheet.pk }}">
+                    </td>
                     <td>{{ cutsheet.part_no }}</td>
                     <td>{{ cutsheet.drawing_no }}</td>
                     <td>{{ cutsheet.name }}</td>
@@ -107,11 +137,16 @@
                         <a href="{% url 'view_cutsheet_file' cutsheet.pk %}" target="_blank">View File</a>
                     </td>
                 </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="5" style="text-align: center;">No cutsheets found</td>
+                </tr>
                 {% endfor %}
             </tbody>
         </table>
     </div>
 </div>
+
     
     
     
@@ -122,6 +157,108 @@
    
    
     <script>
+
+
+        // Checkbox selection functionality
+    const selectAllCheckbox = document.getElementById('selectAll');
+    const itemCheckboxes = document.querySelectorAll('.item-checkbox');
+    const deleteBtn = document.getElementById('deleteSelectedBtn');
+    
+    // Toggle select all
+    if (selectAllCheckbox) {
+        selectAllCheckbox.addEventListener('change', function() {
+            itemCheckboxes.forEach(checkbox => {
+                checkbox.checked = this.checked;
+            });
+            updateDeleteButton();
+        });
+    }
+    
+    // Update select all state and delete button
+    itemCheckboxes.forEach(checkbox => {
+        checkbox.addEventListener('change', function() {
+            updateSelectAllState();
+            updateDeleteButton();
+        });
+    });
+    
+    function updateSelectAllState() {
+        const checkedCount = document.querySelectorAll('.item-checkbox:checked').length;
+        const totalCount = itemCheckboxes.length;
+        
+        if (selectAllCheckbox) {
+            selectAllCheckbox.checked = checkedCount === totalCount && totalCount > 0;
+            selectAllCheckbox.indeterminate = checkedCount > 0 && checkedCount < totalCount;
+        }
+    }
+    
+    function updateDeleteButton() {
+        const checkedCount = document.querySelectorAll('.item-checkbox:checked').length;
+        if (deleteBtn) {
+            deleteBtn.style.display = checkedCount > 0 ? 'inline-block' : 'none';
+            deleteBtn.textContent = `Delete Selected (${checkedCount})`;
+        }
+    }
+    
+    // Delete selected items
+    if (deleteBtn) {
+        deleteBtn.addEventListener('click', function() {
+            const selectedIds = Array.from(document.querySelectorAll('.item-checkbox:checked'))
+                .map(cb => cb.dataset.id);
+            
+            if (selectedIds.length === 0) {
+                alert('Please select at least one cutsheet to delete');
+                return;
+            }
+            
+            const confirmMsg = `Are you sure you want to delete ${selectedIds.length} cutsheet(s)?`;
+            
+            if (confirm(confirmMsg)) {
+                deleteItems(selectedIds);
+            }
+        });
+    }
+    
+    function deleteItems(itemIds) {
+        fetch('{% url "delete_cutsheet_items" %}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: JSON.stringify({ item_ids: itemIds })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert(data.message);
+                window.location.reload();
+            } else {
+                alert('Error: ' + data.message);
+            }
+        })
+        .catch(error => {
+            alert('Error deleting cutsheets: ' + error);
+        });
+    }
+    
+    // Get CSRF token from cookies
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+
+
         // Helper function to handle file selection and image display
         function handleFileSelection(event) {
             const files = event.target.files;
