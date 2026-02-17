@@ -429,14 +429,6 @@ class AssemblyPart(models.Model):
         max_length=100,
         null=True,
         blank=True,
-        choices=[
-            ('EA', 'Each'),
-            ('KG', 'Kilogram'),
-            ('LBS', 'Pounds'),
-            ('FT', 'Feet'),
-            ('IN', 'Inches'),
-            ('CUSTOM', 'Custom')
-        ]
     )
     qty = models.IntegerField(null=True, blank=True)  # Quantity
     no_of_assemblies = models.IntegerField(null=True, blank=True)  # Number of assemblies
@@ -448,7 +440,7 @@ class AssemblyPart(models.Model):
         if not self.part_number:
             return False
 
-        # Look in Catalog_Cutsheets/[part_number]/ for PDF files
+        # Look in Catalog_Cutsheets/[part_number]/ for files
         catalog_dir = os.path.join(settings.MEDIA_ROOT, 'Catalog_Cutsheets', str(self.part_number))
         
         if not os.path.exists(catalog_dir):
@@ -467,21 +459,23 @@ class AssemblyPart(models.Model):
                 return False  # No matching folder found
         
         try:
-            # Get all PDF files in the directory
-            pdf_files = [f for f in os.listdir(catalog_dir) if f.lower().endswith('.pdf')]
+            # Get all supported files in the directory
+            supported_extensions = ['.pdf', '.xlsx', '.xls', '.csv', '.txt']
+            files = [f for f in os.listdir(catalog_dir) 
+                    if os.path.splitext(f.lower())[1] in supported_extensions]
             
-            if not pdf_files:
-                return False  # No PDFs found in the folder
+            if not files:
+                return False  # No supported files found
             
             # Sort files to get the most recent one (by modification time)
-            pdf_files.sort(key=lambda x: os.path.getmtime(os.path.join(catalog_dir, x)), reverse=True)
+            files.sort(key=lambda x: os.path.getmtime(os.path.join(catalog_dir, x)), reverse=True)
             
-            # Take the first (most recent) PDF file
-            pdf_path = os.path.join(catalog_dir, pdf_files[0])
+            # Take the first (most recent) file
+            file_path = os.path.join(catalog_dir, files[0])
             
-            # Save it to the cutsheet field
-            with open(pdf_path, 'rb') as file:
-                self.cutsheet.save(pdf_files[0], File(file), save=True)
+            # Save it to the cutsheet field with original name
+            with open(file_path, 'rb') as file:
+                self.cutsheet.save(files[0], File(file), save=True)
             return True
             
         except Exception as e:
@@ -496,21 +490,25 @@ class AssemblyPart(models.Model):
         catalog_dir = os.path.join(settings.MEDIA_ROOT, 'Catalog_Cutsheets', str(self.part_number))
         os.makedirs(catalog_dir, exist_ok=True)
         
-        # Determine the filename based on the naming convention
+        # Determine the filename
         if uploaded_file:
-            # For new uploads, use just the part number as filename
-            filename = f"{self.part_number}.pdf"
+            # Use original filename but ensure it has the part number
+            original_name = uploaded_file.name
+            base, ext = os.path.splitext(original_name)
             
-            # Handle duplicate filenames by adding a suffix if needed
+            # Use part number as base name with original extension
+            filename = f"{self.part_number}{ext}"
+            
+            # Handle duplicate filenames
             counter = 1
             while os.path.exists(os.path.join(catalog_dir, filename)):
-                filename = f"{self.part_number}_{counter}.pdf"
+                filename = f"{self.part_number}_{counter}{ext}"
                 counter += 1
         elif self.cutsheet:
-            # If using existing cutsheet, maintain its name but ensure it's a PDF
-            filename = os.path.basename(self.cutsheet.name)
-            if not filename.lower().endswith('.pdf'):
-                filename = f"{self.part_number}.pdf"
+            # If using existing cutsheet, maintain its extension
+            original_name = os.path.basename(self.cutsheet.name)
+            base, ext = os.path.splitext(original_name)
+            filename = f"{self.part_number}{ext}"
         else:
             return False
         

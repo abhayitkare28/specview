@@ -108,16 +108,6 @@
     <div class="form-container">
         <h2>Upload Cutsheet</h2>
 
-        <!-- Display success message if it exists -->
-        {% if success_message %}
-            <div class="success-message">{{ success_message }}</div>
-        {% endif %}
-
-        <!-- Display error message if there is any -->
-        {% if error_message %}
-            <div class="error-message">{{ error_message }}</div>
-        {% endif %}
-
         <form method="POST" enctype="multipart/form-data">
             {% csrf_token %}
 

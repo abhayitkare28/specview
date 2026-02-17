@@ -72,25 +72,81 @@
         
        
         .add-assembly-btn {
-            display: inline-block; /* Ensures proper alignment and spacing */
-            margin-right: auto; /* Push button to the left if needed */
-            padding: 3px 10px; /* Add more padding for better button size */
-            background-color: #007bff; /* Keep the blue background color */
-            color: white; /* White text for contrast */
-            border: none; /* Remove default borders */
-            cursor: pointer; /* Pointer cursor on hover */
-            border-radius: 12px; /* Rounded corners */
-            font-size: 14px; /* Slightly increase the font size */
-            font-weight: bold; /* Make the text bold */
-            text-align: center; /* Center align text inside the button */
-            text-decoration: none; /* Remove text underline */
-            transition: background-color 0.3s, transform 0.2s ease; /* Add hover effect transitions */
+            display: inline-block;
+            padding: 6px 12px;
+            background-color: #0b64c3;
+            color: white;
+            text-decoration: none;
+            border-radius: 4px;
+            font-size: 14px;
+            border: none;
+            cursor: pointer;
+            text-align: center;
+            margin: 2px;
+            transition: background-color 0.3s;
+            white-space: nowrap;
         }
+
         
-        /* Add hover and focus effects */
         .add-assembly-btn:hover {
-            background-color: #0056b3; /* Darker blue on hover */
-            transform: scale(1.05); /* Slight zoom effect */
+            background-color: #004b9b;
+        }
+
+        /* For small screens, show icons instead of text */
+        @media (max-width: 768px) {
+            .add-assembly-btn {
+                position: relative;
+                width: 32px;
+                height: 32px;
+                padding: 0;
+                border-radius: 50%;
+                overflow: hidden;
+            }
+            
+            .add-assembly-btn::before {
+                content: '';
+                font-family: "Font Awesome 5 Free";
+                font-weight: 900;
+                position: absolute;
+                top: 50%;
+                left: 50%;
+                transform: translate(-50%, -50%);
+                font-size: 14px;
+            }
+            
+            /* Edit button icon */
+            .add-assembly-btn[href*="edit"]::before {
+                content: '\f044'; /* edit icon */
+            }
+            
+            /* Add button icon */
+            .add-assembly-btn[href*="add"]::before {
+                content: '\f055'; /* plus circle icon */
+            }
+            
+            /* Tooltip for accessibility */
+            .add-assembly-btn::after {
+                content: attr(aria-label);
+                position: absolute;
+                bottom: 100%;
+                left: 50%;
+                transform: translateX(-50%);
+                background: #333;
+                color: white;
+                padding: 4px 8px;
+                border-radius: 4px;
+                font-size: 12px;
+                white-space: nowrap;
+                opacity: 0;
+                visibility: hidden;
+                transition: opacity 0.3s;
+                pointer-events: none;
+            }
+            
+            .add-assembly-btn:hover::after {
+                opacity: 1;
+                visibility: visible;
+            }
         }
         
         .add-assembly-btn:active {
@@ -163,9 +219,19 @@
                                 <td>{{ assembly_part.assembly_total }}</td>
                                 <td>
                                     {% if assembly_part.cutsheet %}
-                                        <a href="{{ assembly_part.cutsheet.url }}" target="_blank">
-                                            <i class="fas fa-file-pdf" style="font-size: 24px; color: red;"></i>
-                                        </a>
+                                        {% with extension=assembly_part.cutsheet.name|lower %}
+                                            <a href="{% url 'view_assembly_cutsheet' assembly_part.id %}" target="_blank">
+                                                {% if '.pdf' in extension %}
+                                                    <i class="fas fa-file-pdf" style="font-size: 24px; color: red;"></i>
+                                                {% elif '.xlsx' in extension or '.xls' in extension %}
+                                                    <i class="fas fa-file-excel" style="font-size: 24px; color: green;"></i>
+                                                {% elif '.csv' in extension %}
+                                                    <i class="fas fa-file-csv" style="font-size: 24px; color: blue;"></i>
+                                                {% else %}
+                                                    <i class="fas fa-file" style="font-size: 24px; color: gray;"></i>
+                                                {% endif %}
+                                            </a>
+                                        {% endwith %}
                                     {% else %}
                                         <i class="fas fa-times-circle" style="font-size: 24px; color: gray;"></i>
                                     {% endif %}

@@ -121,15 +121,6 @@
     <div class="form-container">
         <h2>Upload General Catalog</h2>
 
-        {% if messages %}
-        <div class="messages">
-            {% for message in messages %}
-                <div class="alert {% if message.tags %}{{ message.tags }}{% endif %}" id="msg">
-                    {{ message }}
-                </div>
-            {% endfor %}
-        </div>
-        {% endif %}
         <form method="POST" enctype="multipart/form-data">
             {% csrf_token %}
             <br>

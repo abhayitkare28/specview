@@ -141,12 +141,14 @@
 
             <label>
                 <input type="checkbox" id="use_existing" name="use_existing" value="yes"
-                    {% if assembly_part.catalog_entry %}checked{% endif %}
-                    onchange="toggleCatalog()"> Select from Existing Catalog
+                    checked
+                    onchange="toggleCatalog()">
+                Select from Existing Catalog
             </label><br>
 
             <!-- Catalog dropdown -->
-            <div id="catalog_select" style="display: {% if assembly_part.catalog_entry %}block{% else %}none{% endif %};">
+            <div id="catalog_select" style="display: block;">
+
                 <label for="selected_part_no">Choose Part:</label>
                 <select name="selected_part_no" id="selected_part_no">
                     {% for part in catalog_parts %}
@@ -193,24 +195,34 @@
             <input type="number" id="qty" name="qty" value="{{ assembly_part.qty }}"><br>
 
             <label for="no_of_assemblies">No of Assemblies:</label>
-            <input type="number" id="no_of_assemblies" name="no_of_assemblies" value="{{ assembly_part.no_of_assemblies }}"><br>
+            <input type="number" id="no_of_assemblies" name="no_of_assemblies"
+                value="{{ assembly_part.no_of_assemblies }}" readonly><br>
+
 
             <label for="assembly_total">Assembly Total:</label>
             <input type="number" step="0.01" id="assembly_total" name="assembly_total" value="{{ assembly_part.assembly_total }}" readonly><br>
             
             <label for="cutsheet">Cutsheet:</label>
-            <input type="file" id="cutsheet" name="cutsheet" accept=".pdf"><br>
+            <input type="file" id="cutsheet" name="cutsheet" accept=".pdf,.xlsx,.xls,.csv"><br>
             {% if assembly_part.cutsheet %}
-                <p>Current file: <a href="{{ assembly_part.cutsheet.url }}" target="_blank">{{ assembly_part.cutsheet.name }}</a></p>
+                <p>Current file: 
+                    {% with extension=assembly_part.cutsheet.name|lower %}
+                        {% if '.pdf' in extension %}
+                            <a href="{% url 'view_assembly_cutsheet' assembly_part.id %}" target="_blank">{{ assembly_part.cutsheet.name }}</a>
+                            <i class="fas fa-file-pdf" style="color: red; margin-left: 5px;"></i>
+                        {% elif '.xlsx' in extension or '.xls' in extension %}
+                            <a href="{% url 'view_assembly_cutsheet' assembly_part.id %}" target="_blank">{{ assembly_part.cutsheet.name }}</a>
+                            <i class="fas fa-file-excel" style="color: green; margin-left: 5px;"></i>
+                        {% elif '.csv' in extension %}
+                            <a href="{% url 'view_assembly_cutsheet' assembly_part.id %}" target="_blank">{{ assembly_part.cutsheet.name }}</a>
+                            <i class="fas fa-file-csv" style="color: blue; margin-left: 5px;"></i>
+                        {% else %}
+                            <a href="{{ assembly_part.cutsheet.url }}" target="_blank">{{ assembly_part.cutsheet.name }}</a>
+                        {% endif %}
+                    {% endwith %}
+                </p>
             {% endif %}
-            <p class="help-text">
-                {% if assembly_part.part_number %}
-                    PDFs should be named as: {{ assembly_part.part_number }}.pdf
-                {% else %}
-                    When saving, the cutsheet will be stored as [partnumber].pdf in the catalog
-                {% endif %}
-            </p>
-
+           
             <div class="button-container">
                 <a href="{% url 'tab2' %}" class="button back-button">Back</a>
                 <button type="submit" class="button submit-button">Save Changes</button>
@@ -241,14 +253,17 @@ function toggleCatalog() {
     const checked = document.getElementById('use_existing').checked;
     document.getElementById('catalog_select').style.display = checked ? 'block' : 'none';
     const partInput = document.getElementById('part_number');
-    const cutsheetInput = document.getElementById('cutsheet');  // ✅ Added
+    const cutsheetInput = document.getElementById('cutsheet');
+    const descriptionInput = document.getElementById('part_description');
     
     partInput.disabled = checked;
-    cutsheetInput.disabled = checked;  // ✅ Disable cutsheet when using existing catalog
+    cutsheetInput.disabled = checked;
+    // Don't disable description - allow it to be auto-filled and edited
+    // descriptionInput.disabled = checked;  // ❌ Remove this line
     
     if (!checked) {
         partInput.value = '';
-        cutsheetInput.value = '';  // ✅ Clear cutsheet input
+        cutsheetInput.value = '';
     }
 }
 
@@ -258,6 +273,17 @@ document.getElementById('cutsheet').addEventListener('change', function(e) {
     if (this.files.length > 0) {
         const fileName = this.files[0].name;
         const partNumber = document.getElementById('part_number').value;
+        
+        // Get file extension
+        const ext = fileName.split('.').pop().toLowerCase();
+        const allowedExts = ['pdf', 'xlsx', 'xls', 'csv'];
+        
+        // Validate file type
+        if (!allowedExts.includes(ext)) {
+            alert('Only PDF, Excel (.xlsx, .xls), and CSV files are allowed.');
+            this.value = ''; // Clear the file input
+            return;
+        }
         
         // Create or update the filename display
         let preview = document.getElementById('cutsheet-preview');
@@ -271,13 +297,14 @@ document.getElementById('cutsheet').addEventListener('change', function(e) {
         
         // Suggest proper naming if part number exists
         if (partNumber) {
-            const suggestedName = `${partNumber}.pdf`;
+            const suggestedName = `${partNumber}.${ext}`;
             if (fileName !== suggestedName) {
                 preview.innerHTML += `<br><span class="suggestion">Suggested name: ${suggestedName}</span>`;
             }
         }
     }
 });
+
 
 document.getElementById('part_number').addEventListener('change', function() {
     if (!document.getElementById('use_existing').checked) {
@@ -291,18 +318,73 @@ document.getElementById('part_number').addEventListener('change', function() {
     }
 });
 
-// Auto-fill part number from selected catalog entry
 document.addEventListener('DOMContentLoaded', () => {
     toggleCustomUnit();
     toggleCatalog();
 
     const catalogSelect = document.getElementById('selected_part_no');
     const partInput = document.getElementById('part_number');
+    const descriptionInput = document.getElementById('part_description');
+    
+    // Get CSRF token
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+    const csrftoken = getCookie('csrftoken');
 
     if (catalogSelect) {
         catalogSelect.addEventListener('change', () => {
             const selectedOption = catalogSelect.options[catalogSelect.selectedIndex];
-            partInput.value = selectedOption.value;  // Auto-fill part number
+            const selectedPartNo = selectedOption.value;
+            
+            console.log('Selected part number:', selectedPartNo);
+            
+            partInput.value = selectedPartNo;
+            
+            // Fetch and auto-fill part description via AJAX with CSRF token
+            const url = `/get-part-description/?part_no=${encodeURIComponent(selectedPartNo)}`;
+            console.log('Fetching from URL:', url);
+            
+            fetch(url, {
+                method: 'GET',
+                headers: {
+                    'X-CSRFToken': csrftoken,
+                    'Content-Type': 'application/json',
+                },
+                credentials: 'same-origin'
+            })
+                .then(response => {
+                    console.log('Response status:', response.status);
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    console.log('Received data:', data);
+                    if (data.description) {
+                        descriptionInput.value = data.description;
+                        console.log('Description set to:', data.description);
+                    } else {
+                        console.log('No description found');
+                        descriptionInput.value = '';
+                    }
+                })
+                .catch(error => {
+                    console.error('Error fetching part description:', error);
+                    alert('Error fetching part description: ' + error.message);
+                });
         });
     }
 });

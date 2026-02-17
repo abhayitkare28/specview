@@ -519,52 +519,6 @@ from django.conf import settings
 import os
 from .forms import UploadCutsheet
 
-def upload_cutsheet(request):
-    success_message = None
-
-    # Get the selected company name from GET or session
-    company_name = request.GET.get('company_name') or request.session.get('company_name')
-    if company_name:
-        request.session['company_name'] = company_name
-
-    # Retrieve all company names
-    companies = Company.objects.all()
-    company_names = [(company.name, company.name) for company in companies]
-
-    if request.method == 'POST':
-        form = UploadCutsheet(request.POST, request.FILES)
-        if form.is_valid():
-            pdf_file = form.cleaned_data['pdf_file']
-            pdf_name_without_extension = os.path.splitext(pdf_file.name)[0]
-
-            # Save cutsheet in a subfolder for selected company (optional)
-            if company_name:
-                target_folder = os.path.join(settings.MEDIA_ROOT, 'Catalog_Cutsheets', company_name, pdf_name_without_extension)
-            else:
-                target_folder = os.path.join(settings.MEDIA_ROOT, 'Catalog_Cutsheets', pdf_name_without_extension)
-
-            # Create the folder if it doesn't exist
-            os.makedirs(target_folder, exist_ok=True)
-
-            # Save the PDF in the target folder
-            file_path = os.path.join(target_folder, pdf_file.name)
-            with open(file_path, 'wb') as destination:
-                for chunk in pdf_file.chunks():
-                    destination.write(chunk)
-
-            success_message = 'Cutsheet uploaded successfully!'
-        else:
-            success_message = 'Invalid form submission. Please select a valid PDF file.'
-    else:
-        form = UploadCutsheet()
-
-    return render(request, 'app2/upload_cutsheet1.html', {
-        'form': form,
-        'success_message': success_message,
-        'company_name': company_name,
-        'company_names': company_names,
-    })
-
 
 from django.utils.timezone import now
 from django.utils import timezone
@@ -1541,6 +1495,69 @@ def get_material(request):
         'company_name': company_name,
         'company_names': [(c.name, c.name) for c in Company.objects.all()],
     })
+    
+    
+# views.py
+import os
+import pandas as pd
+from django.http import FileResponse, Http404
+from django.shortcuts import get_object_or_404, render
+from django.contrib import messages
+
+def view_assembly_file(request, pk):
+    assembly = get_object_or_404(Assembly, pk=pk)
+
+    if not assembly.assembly_file:
+        raise Http404("No file attached")
+
+    file_path = assembly.assembly_file.path
+
+    if not os.path.exists(file_path):
+        raise Http404("File not found")
+
+    extension = os.path.splitext(file_path)[1].lower()
+
+    try:
+        # PDF → open in browser
+        if extension == '.pdf':
+            return FileResponse(
+                open(file_path, 'rb'),
+                content_type='application/pdf'
+            )
+
+        # CSV / Excel → render as table
+        elif extension in ['.csv', '.xlsx', '.xls']:
+            df = pd.read_csv(file_path) if extension == '.csv' else pd.read_excel(file_path)
+            html_table = df.to_html(
+                classes='data-table',
+                index=False,
+                escape=False
+            )
+            return render(request, 'app2/assembly_file_display.html', {
+                'content': html_table,
+                'file_type': 'table',
+                'file_name': assembly.assembly_file.name,
+                'title': f"Assembly {assembly.assembly_idd}"
+            })
+
+        # Text files
+        elif extension == '.txt':
+            with open(file_path, 'r') as f:
+                content = f.read()
+            return render(request, 'app2/assembly_file_display.html', {
+                'content': content,
+                'file_type': 'text',
+                'file_name': assembly.assembly_file.name,
+                'title': f"Assembly {assembly.assembly_idd}"
+            })
+
+        # Fallback → download
+        return FileResponse(open(file_path, 'rb'), as_attachment=True)
+
+    except Exception as e:
+        messages.error(request, f"Error viewing file: {str(e)}")
+        return redirect('get_material')
+
 
 def edit_material(request, pk):
     company_name = request.session.get('company_name')
@@ -1672,7 +1689,7 @@ def edit_assembly_part(request, part_id):
     # Get the assembly part, ensuring it belongs to the selected company's assembly
     assembly_part = get_object_or_404(AssemblyPart, id=part_id, assembly__company=company)
     
-    # ✅ FIX: Use the same catalog logic as add_assembly_part
+    # Use the same catalog logic as add_assembly_part
     general_parts = set(GeneralCatalog.objects.filter(company=company).values_list('part_no', flat=True))
     cutsheet_parts = set(CutsheetCatalog.objects.filter(company=company).values_list('part_no', flat=True))
     catalog_parts = sorted(list(general_parts | cutsheet_parts))
@@ -1680,7 +1697,7 @@ def edit_assembly_part(request, part_id):
     if request.method == 'POST':
         action = request.POST.get('action')
         use_existing = request.POST.get('use_existing') == 'yes'
-        selected_part_no = request.POST.get('selected_part_no')  # ✅ Changed from catalog_entry
+        selected_part_no = request.POST.get('selected_part_no')
         part_number = request.POST.get('part_number')
         part_description = request.POST.get('part_description')
         count = int(request.POST.get('count', 0)) if request.POST.get('count', '').isdigit() else 0
@@ -1695,7 +1712,6 @@ def edit_assembly_part(request, part_id):
         no_of_assemblies = int(request.POST.get('no_of_assemblies', 0)) if request.POST.get('no_of_assemblies', '').isdigit() else 0
         assembly_total = qty * no_of_assemblies
 
-        # ✅ FIX: Use the same logic as add form
         catalog_entry = None
         cutsheet_auto_populated = False
         cutsheet_file = None
@@ -1703,15 +1719,35 @@ def edit_assembly_part(request, part_id):
         # Handle catalog selection logic (same as add form)
         if use_existing and selected_part_no:
             part_number = selected_part_no  # Set part_number from selection
+            
             # Auto-populate cutsheet and description from catalog
             general_entry = GeneralCatalog.objects.filter(company=company, part_no=selected_part_no).first()
             cutsheet_entry = CutsheetCatalog.objects.filter(company=company, part_no=selected_part_no).first()
-            if general_entry:
+            hardware_entry = Hardware.objects.filter(company=company, hardware_no=selected_part_no).first()
+            assembly_part_entry = AssemblyPart.objects.filter(company=company, part_number=selected_part_no).first()
+            
+            # Priority: AssemblyPart > GeneralCatalog > CutsheetCatalog > Hardware
+            if assembly_part_entry and assembly_part_entry.part_description:
+                part_description = assembly_part_entry.part_description
+                if assembly_part_entry.cutsheet:
+                    try:
+                        # Get the original file name and extension
+                        original_name = os.path.basename(assembly_part_entry.cutsheet.name)
+                        with open(assembly_part_entry.cutsheet.path, 'rb') as f:
+                            file_content = f.read()
+                        cutsheet_file = ContentFile(file_content, name=original_name)  # Keep original name
+                        cutsheet_auto_populated = True
+                    except Exception as e:
+                        messages.error(request, f"Error reading file from Assembly Part: {str(e)}")
+
+            elif general_entry:
                 if general_entry.file:
                     try:
+                        # Get the original file name and extension
+                        original_name = os.path.basename(general_entry.file.name)
                         with open(general_entry.file.path, 'rb') as f:
                             file_content = f.read()
-                        cutsheet_file = ContentFile(file_content, name=f"{part_number}.pdf")
+                        cutsheet_file = ContentFile(file_content, name=original_name)  # Keep original name
                         cutsheet_auto_populated = True
                     except Exception as e:
                         messages.error(request, f"Error reading file from General Catalog: {str(e)}")
@@ -1719,13 +1755,27 @@ def edit_assembly_part(request, part_id):
             elif cutsheet_entry:
                 if cutsheet_entry.file:
                     try:
+                        # Get the original file name and extension
+                        original_name = os.path.basename(cutsheet_entry.file.name)
                         with open(cutsheet_entry.file.path, 'rb') as f:
                             file_content = f.read()
-                        cutsheet_file = ContentFile(file_content, name=f"{part_number}.pdf")
+                        cutsheet_file = ContentFile(file_content, name=original_name)  # Keep original name
                         cutsheet_auto_populated = True
                     except Exception as e:
                         messages.error(request, f"Error reading file from Cutsheet Catalog: {str(e)}")
                 part_description = cutsheet_entry.name or part_description
+            elif hardware_entry:
+                if hardware_entry.file:
+                    try:
+                        # Get the original file name and extension
+                        original_name = os.path.basename(hardware_entry.file.name)
+                        with open(hardware_entry.file.path, 'rb') as f:
+                            file_content = f.read()
+                        cutsheet_file = ContentFile(file_content, name=original_name)  # Keep original name
+                        cutsheet_auto_populated = True
+                    except Exception as e:
+                        messages.error(request, f"Error reading file from Hardware: {str(e)}")
+                part_description = hardware_entry.name or part_description
             else:
                 messages.warning(request, f"No cutsheet file found for part {selected_part_no} in catalogs.")
 
@@ -1744,8 +1794,8 @@ def edit_assembly_part(request, part_id):
         uploaded_cutsheet = request.FILES.get('cutsheet')
         
         if cutsheet_auto_populated and cutsheet_file:
-            # Save the auto-populated cutsheet
-            assembly_part.cutsheet.save(f"{part_number}.pdf", cutsheet_file, save=True)
+            # Save the auto-populated cutsheet with original name
+            assembly_part.cutsheet.save(cutsheet_file.name, cutsheet_file, save=True)
             messages.success(request, f"Cutsheet auto-populated from catalog for part {part_number}")
         elif uploaded_cutsheet:
             assembly_part.cutsheet = uploaded_cutsheet
@@ -1765,7 +1815,7 @@ def edit_assembly_part(request, part_id):
             return render(request, 'app2/edit_assembly_part.html', {
                 'assembly_part': assembly_part,
                 'company_name': company_name,
-                'catalog_parts': catalog_parts,  # ✅ Changed
+                'catalog_parts': catalog_parts,
                 'error_message': error_message
             })
 
@@ -1773,7 +1823,7 @@ def edit_assembly_part(request, part_id):
         'assembly_part': assembly_part,
         'company_name': company_name,
         'company_names': [(c.name, c.name) for c in Company.objects.all()],
-        'catalog_parts': catalog_parts  # ✅ Changed from catalogs
+        'catalog_parts': catalog_parts
     })
 
 
@@ -1851,6 +1901,69 @@ def generate_assembly_part_pdf(assembly_part):
     buffer.close()
     return pdf
 
+def view_assembly_cutsheet(request, pk):
+    """View Assembly Part cutsheet file (PDF, Excel, CSV) in browser."""
+    assembly_part = get_object_or_404(AssemblyPart, pk=pk)
+    
+    if not assembly_part.cutsheet:
+        raise Http404("No cutsheet file found")
+    
+    file_path = assembly_part.cutsheet.path
+    
+    if not os.path.exists(file_path):
+        raise Http404("File not found")
+    
+    extension = os.path.splitext(file_path)[1].lower()
+    
+    try:
+        # PDF - direct view (existing behavior)
+        if extension == '.pdf':
+            mime_type = 'application/pdf'
+            return FileResponse(open(file_path, 'rb'), content_type=mime_type)
+        
+        # Text files - display with styling
+        elif extension == '.txt':
+            with open(file_path, 'r', encoding='utf-8') as f:
+                content = f.read()
+            return render(request, 'app2/catalog_file_display1.html', {
+                'content': content,
+                'file_type': 'text',
+                'file_name': assembly_part.cutsheet.name,
+                'title': f"Assembly Part: {assembly_part.part_number}"
+            })
+        
+        # CSV/Excel - display as HTML table (similar to General Catalog)
+        elif extension in ['.csv', '.xlsx', '.xls']:
+            # Read the file with pandas
+            try:
+                if extension == '.csv':
+                    df = pd.read_csv(file_path)
+                else:
+                    df = pd.read_excel(file_path)
+                
+                # Convert to HTML table
+                html_table = df.to_html(classes='data-table', index=False, escape=False)
+                
+                return render(request, 'app2/catalog_file_display1.html', {
+                    'content': html_table,
+                    'file_type': 'table',
+                    'file_name': assembly_part.cutsheet.name,
+                    'title': f"Assembly Part: {assembly_part.part_number}"
+                })
+            except Exception as e:
+                # If pandas can't read it, try to download it instead
+                messages.warning(request, f"Could not display file as table: {str(e)}")
+                return FileResponse(open(file_path, 'rb'), as_attachment=True)
+        
+        # Fallback - download for unsupported types
+        else:
+            return FileResponse(open(file_path, 'rb'), as_attachment=True)
+    
+    except Exception as e:
+        # Fallback to download if there's an error displaying
+        return FileResponse(open(file_path, 'rb'), as_attachment=True)
+
+
 def add_assembly_part(request, assembly_idd):
     company_name = request.session.get('company_name')
     company = get_object_or_404(Company, name=company_name)
@@ -1885,15 +1998,34 @@ def add_assembly_part(request, assembly_idd):
         # Handle catalog selection logic
         if use_existing and selected_part_no:
             part_number = selected_part_no  # Set part_number from selection
+            
             # Auto-populate cutsheet and description from catalog
             general_entry = GeneralCatalog.objects.filter(company=company, part_no=selected_part_no).first()
             cutsheet_entry = CutsheetCatalog.objects.filter(company=company, part_no=selected_part_no).first()
-            if general_entry:
+            hardware_entry = Hardware.objects.filter(company=company, hardware_no=selected_part_no).first()
+            assembly_part_entry = AssemblyPart.objects.filter(company=company, part_number=selected_part_no).first()
+            
+            # Priority: AssemblyPart > GeneralCatalog > CutsheetCatalog > Hardware
+            if assembly_part_entry and assembly_part_entry.part_description:
+                part_description = assembly_part_entry.part_description
+                if assembly_part_entry.cutsheet:
+                    try:
+                        # Get the original file name and extension
+                        original_name = os.path.basename(assembly_part_entry.cutsheet.name)
+                        with open(assembly_part_entry.cutsheet.path, 'rb') as f:
+                            file_content = f.read()
+                        cutsheet_file = ContentFile(file_content, name=original_name)  # Keep original name
+                        cutsheet_auto_populated = True
+                    except Exception as e:
+                        messages.error(request, f"Error reading file from Assembly Part: {str(e)}")
+            elif general_entry:
                 if general_entry.file:
                     try:
+                        # Get the original file name and extension
+                        original_name = os.path.basename(general_entry.file.name)
                         with open(general_entry.file.path, 'rb') as f:
                             file_content = f.read()
-                        cutsheet_file = ContentFile(file_content, name=f"{part_number}.pdf")
+                        cutsheet_file = ContentFile(file_content, name=original_name)  # Keep original name
                         cutsheet_auto_populated = True
                     except Exception as e:
                         messages.error(request, f"Error reading file from General Catalog: {str(e)}")
@@ -1901,15 +2033,30 @@ def add_assembly_part(request, assembly_idd):
             elif cutsheet_entry:
                 if cutsheet_entry.file:
                     try:
+                        # Get the original file name and extension
+                        original_name = os.path.basename(cutsheet_entry.file.name)
                         with open(cutsheet_entry.file.path, 'rb') as f:
                             file_content = f.read()
-                        cutsheet_file = ContentFile(file_content, name=f"{part_number}.pdf")
+                        cutsheet_file = ContentFile(file_content, name=original_name)  # Keep original name
                         cutsheet_auto_populated = True
                     except Exception as e:
                         messages.error(request, f"Error reading file from Cutsheet Catalog: {str(e)}")
                 part_description = cutsheet_entry.name or part_description
+            elif hardware_entry:
+                if hardware_entry.file:
+                    try:
+                        # Get the original file name and extension
+                        original_name = os.path.basename(hardware_entry.file.name)
+                        with open(hardware_entry.file.path, 'rb') as f:
+                            file_content = f.read()
+                        cutsheet_file = ContentFile(file_content, name=original_name)  # Keep original name
+                        cutsheet_auto_populated = True
+                    except Exception as e:
+                        messages.error(request, f"Error reading file from Hardware: {str(e)}")
+                part_description = hardware_entry.name or part_description
             else:
                 messages.warning(request, f"No cutsheet file found for part {selected_part_no} in catalogs. You can upload manually.")
+
         elif action == 'save_and_add':
             if not part_number:
                 messages.error(request, "Part number is required when not using existing catalog")
@@ -1940,7 +2087,11 @@ def add_assembly_part(request, assembly_idd):
                 assembly_total=int(request.POST.get('qty', 0)) * int(request.POST.get('no_of_assemblies', 0)),
                 catalog_entry=catalog_entry if action == 'save_and_add' else None
             )
+            
+            print(f"DEBUG: Attempting to save AssemblyPart with unit='{unit}', custom_unit='{request.POST.get('custom_unit', '')}', part_number='{part_number}'")
+            
             assembly_part.full_clean()  # Validate model fields
+            print("DEBUG: full_clean() passed. Saving AssemblyPart...")
             assembly_part.save()
 
             # Handle cutsheet - store it temporarily for catalog saving
@@ -1948,15 +2099,15 @@ def add_assembly_part(request, assembly_idd):
             cutsheet_to_save_to_catalog = None
             
             if cutsheet_auto_populated and cutsheet_file:
-                # Save the auto-populated cutsheet
-                assembly_part.cutsheet.save(f"{part_number}.pdf", cutsheet_file, save=True)
-                cutsheet_to_save_to_catalog = cutsheet_file  # Use the auto-populated file for catalog
+                # Save the auto-populated cutsheet with original name
+                assembly_part.cutsheet.save(cutsheet_file.name, cutsheet_file, save=True)
+                cutsheet_to_save_to_catalog = cutsheet_file
                 messages.success(request, f"Cutsheet auto-populated from catalog for part {part_number}")
             elif uploaded_cutsheet:
-                # Manual upload (only if not auto-populated)
+                # Manual upload
                 assembly_part.cutsheet = uploaded_cutsheet
                 assembly_part.save()
-                cutsheet_to_save_to_catalog = uploaded_cutsheet  # Use the uploaded file for catalog
+                cutsheet_to_save_to_catalog = uploaded_cutsheet
                 if not assembly_part.save_cutsheet_to_catalog(uploaded_cutsheet):
                     messages.warning(request, "Cutsheet saved but could not be copied to catalog folder")
             elif not cutsheet_auto_populated:
@@ -1979,10 +2130,11 @@ def add_assembly_part(request, assembly_idd):
                         try:
                             with open(assembly_part.cutsheet.path, 'rb') as f:
                                 file_content = f.read()
-                            file_to_save = ContentFile(file_content, name=f"{part_number}{os.path.splitext(assembly_part.cutsheet.name)[1]}")
+                            # Preserve original file extension
+                            original_name = os.path.basename(assembly_part.cutsheet.name)
+                            file_to_save = ContentFile(file_content, name=original_name)
                         except Exception as e:
                             messages.warning(request, f"Could not read assembly part cutsheet: {str(e)}")
-                    
                     if not file_to_save:
                         # Fallback: generate PDF only if no file exists
                         messages.info(request, "No file found, generating PDF from part details")
@@ -2041,17 +2193,32 @@ def add_assembly_part(request, assembly_idd):
             return redirect('tab2')
 
         except ValidationError as e:
+            print(f"DEBUG: ValidationError caught: {e.messages}")
             messages.error(request, f"Validation error: {', '.join(e.messages)}")
+            # Pass POST data back to re-populate form fields on error
+            context = {
+                'assembly': assembly,
+                'total': assembly.total,
+                'company_name': company_name,
+                'company_names': [(c.name, c.name) for c in Company.objects.all()],
+                'catalog_parts': catalog_parts,
+                # Add these to preserve form state
+                'form_data': request.POST,  # Pass all POST data for re-population
+            }
+            return render(request, 'app2/add_assembly_part.html', context)
         except IntegrityError as e:
+            print(f"DEBUG: IntegrityError caught: {str(e)}")
             messages.error(request, f"Database error: {str(e)}")
-        
-        return render(request, 'app2/add_assembly_part.html', {
-            'assembly': assembly,
-            'total': assembly.total,
-            'company_name': company_name,
-            'company_names': [(c.name, c.name) for c in Company.objects.all()],
-            'catalog_parts': catalog_parts,
-        })
+            # Same context update here
+            context = {
+                'assembly': assembly,
+                'total': assembly.total,
+                'company_name': company_name,
+                'company_names': [(c.name, c.name) for c in Company.objects.all()],
+                'catalog_parts': catalog_parts,
+                'form_data': request.POST,
+            }
+            return render(request, 'app2/add_assembly_part.html', context)
 
     return render(request, 'app2/add_assembly_part.html', {
         'assembly': assembly,
@@ -2060,7 +2227,127 @@ def add_assembly_part(request, assembly_idd):
         'company_names': [(c.name, c.name) for c in Company.objects.all()],
         'catalog_parts': catalog_parts,
     })
+    
+    
+@csrf_exempt  # Add this decorator
+def get_part_description(request):
+    """AJAX endpoint to fetch part description based on selected part number"""
+    part_no = request.GET.get('part_no', '').strip()
+    company_name = request.session.get('company_name')
+    
+    print(f"DEBUG: Fetching description for part_no={part_no}, company={company_name}")
+    
+    if not part_no or not company_name:
+        return JsonResponse({'description': '', 'error': 'Missing part_no or company'})
+    
+    try:
+        company = Company.objects.get(name=company_name)
+        
+        # Check AssemblyPart first
+        assembly_part = AssemblyPart.objects.filter(
+            company=company, 
+            part_number=part_no
+        ).first()
+        if assembly_part and assembly_part.part_description:
+            return JsonResponse({'description': assembly_part.part_description, 'source': 'AssemblyPart'})
+        
+        # Check GeneralCatalog
+        general_entry = GeneralCatalog.objects.filter(
+            company=company, 
+            part_no=part_no
+        ).first()
+        if general_entry:
+            description = general_entry.description or general_entry.name
+            return JsonResponse({'description': description, 'source': 'GeneralCatalog'})
+        
+        # Check CutsheetCatalog
+        cutsheet_entry = CutsheetCatalog.objects.filter(
+            company=company, 
+            part_no=part_no
+        ).first()
+        if cutsheet_entry:
+            return JsonResponse({'description': cutsheet_entry.name, 'source': 'CutsheetCatalog'})
+        
+        # Check Hardware
+        hardware_entry = Hardware.objects.filter(
+            company=company, 
+            hardware_no=part_no
+        ).first()
+        if hardware_entry:
+            return JsonResponse({'description': hardware_entry.name, 'source': 'Hardware'})
+        
+        return JsonResponse({'description': '', 'source': 'none'})
+        
+    except Company.DoesNotExist:
+        return JsonResponse({'description': '', 'error': 'Company not found'})
+    except Exception as e:
+        return JsonResponse({'description': '', 'error': str(e)})
+    
+from django.http import JsonResponse
+from django.views.decorators.http import require_http_methods
 
+# @require_http_methods(["GET"])
+# def get_part_description(request):
+#     """AJAX endpoint to fetch part description based on selected part number"""
+#     part_no = request.GET.get('part_no', '').strip()
+#     company_name = request.session.get('company_name')
+    
+#     print(f"DEBUG: Fetching description for part_no={part_no}, company={company_name}")  # Debug line
+    
+#     if not part_no or not company_name:
+#         return JsonResponse({'description': '', 'error': 'Missing part_no or company'})
+    
+#     try:
+#         company = Company.objects.get(name=company_name)
+        
+#         # Check AssemblyPart first (most specific)
+#         assembly_part = AssemblyPart.objects.filter(
+#             company=company, 
+#             part_number=part_no
+#         ).first()
+#         if assembly_part and assembly_part.part_description:
+#             print(f"DEBUG: Found in AssemblyPart: {assembly_part.part_description[:50]}")
+#             return JsonResponse({'description': assembly_part.part_description, 'source': 'AssemblyPart'})
+        
+#         # Check GeneralCatalog
+#         general_entry = GeneralCatalog.objects.filter(
+#             company=company, 
+#             part_no=part_no
+#         ).first()
+#         if general_entry:
+#             description = general_entry.description or general_entry.name
+#             print(f"DEBUG: Found in GeneralCatalog: {description[:50]}")
+#             return JsonResponse({'description': description, 'source': 'GeneralCatalog'})
+        
+#         # Check CutsheetCatalog
+#         cutsheet_entry = CutsheetCatalog.objects.filter(
+#             company=company, 
+#             part_no=part_no
+#         ).first()
+#         if cutsheet_entry:
+#             print(f"DEBUG: Found in CutsheetCatalog: {cutsheet_entry.name[:50]}")
+#             return JsonResponse({'description': cutsheet_entry.name, 'source': 'CutsheetCatalog'})
+        
+#         # Check Hardware
+#         hardware_entry = Hardware.objects.filter(
+#             company=company, 
+#             hardware_no=part_no
+#         ).first()
+#         if hardware_entry:
+#             print(f"DEBUG: Found in Hardware: {hardware_entry.name[:50]}")
+#             return JsonResponse({'description': hardware_entry.name, 'source': 'Hardware'})
+        
+#         print(f"DEBUG: No description found for part_no={part_no}")
+#         return JsonResponse({'description': '', 'source': 'none'})
+        
+#     except Company.DoesNotExist:
+#         print(f"DEBUG: Company not found: {company_name}")
+#         return JsonResponse({'description': '', 'error': 'Company not found'})
+#     except Exception as e:
+#         print(f"DEBUG: Error - {str(e)}")
+#         return JsonResponse({'description': '', 'error': str(e)})
+    
+    
 def clear_highlight(request, assembly_idd):
     request.session.pop('highlighted_id', None)  # Clear the highlight session
     return redirect('tab2')
@@ -2160,6 +2447,162 @@ def get_3d_models_by_type(request):
         })
     
     return JsonResponse({'success': True, 'models': data})
+
+def edit_3d_model_list(request):
+    """View to display list of 3D models for editing"""
+    company_name = request.session.get('company_name')
+    
+    if not company_name:
+        messages.error(request, 'Please select a company first.')
+        return redirect('c1')
+    
+    company = get_object_or_404(Company, name=company_name)
+    
+    # Get all 3D models for this company
+    assemblies = Assembly3DModel.objects.filter(company=company).order_by('-created_at')
+    
+    context = {
+        'assemblies': assemblies,
+        'company_name': company_name,
+        'company_names': [(c.name, c.name) for c in Company.objects.all()],
+    }
+    
+    return render(request, 'app2/edit_3d_model_list.html', context)
+
+
+def edit_3d_model(request, model_id):
+    """View to edit a specific 3D model"""
+    company_name = request.session.get('company_name')
+    
+    if not company_name:
+        messages.error(request, 'Please select a company first.')
+        return redirect('c1')
+    
+    company = get_object_or_404(Company, name=company_name)
+    assembly = get_object_or_404(Assembly3DModel, id=model_id, company=company)
+    
+    if request.method == 'POST':
+        form = Assembly3DModelForm(request.POST, request.FILES, instance=assembly, company=company)
+        if form.is_valid():
+            updated_assembly = form.save()
+            
+            # Update related SelectedHardware if exists
+            if hasattr(assembly, 'hardware_items') and assembly.hardware_items.exists():
+                for hardware in assembly.hardware_items.all():
+                    hardware.name = updated_assembly.name
+                    hardware.part_type = updated_assembly.part_type
+                    # Update dimensions
+                    hardware.length = updated_assembly.length
+                    hardware.height = updated_assembly.height
+                    hardware.width = updated_assembly.width
+                    hardware.j_dimension = updated_assembly.j_dimension
+                    hardware.radius = updated_assembly.radius
+                    hardware.diameter = updated_assembly.diameter
+                    hardware.b_dimension = updated_assembly.b_dimension
+                    hardware.f_dimension = updated_assembly.f_dimension
+                    hardware.pd_dimension = updated_assembly.pd_dimension
+                    hardware.d_dimension = updated_assembly.d_dimension
+                    hardware.c_dimension = updated_assembly.c_dimension
+                    hardware.bd_dimension = updated_assembly.bd_dimension
+                    hardware.t_diameter = updated_assembly.t_diameter
+                    hardware.t_dimension = updated_assembly.t_dimension
+                    hardware.s_dimension = updated_assembly.s_dimension
+                    hardware.s_diameter = updated_assembly.s_diameter
+                    hardware.bd_diameter = updated_assembly.bd_diameter
+                    hardware.save()
+            
+            messages.success(request, f'3D model "{updated_assembly.name}" updated successfully!')
+            return redirect('edit_3d_model_list')
+        else:
+            messages.error(request, 'Please correct the errors below.')
+    else:
+        form = Assembly3DModelForm(instance=assembly, company=company)
+    
+    context = {
+        'form': form,
+        'assembly': assembly,
+        'company_name': company_name,
+        'company_names': [(c.name, c.name) for c in Company.objects.all()],
+        'is_edit': True,
+    }
+    
+    return render(request, 'app2/edit_3d_model.html', context)
+
+
+@require_http_methods(["GET"])
+def get_assembly_details(request, model_id):
+    """API endpoint to get assembly details"""
+    company_name = request.session.get('company_name')
+    
+    if not company_name:
+        return JsonResponse({'success': False, 'error': 'No company selected'})
+    
+    company = get_object_or_404(Company, name=company_name)
+    
+    try:
+        assembly = Assembly3DModel.objects.get(id=model_id, company=company)
+        
+        data = {
+            'success': True,
+            'assembly': {
+                'id': assembly.id,
+                'name': assembly.name,
+                'part_type': assembly.part_type,
+                'model_url': assembly.glb_file.url if assembly.glb_file else None,
+                'strength': assembly.strength,
+                'unit': assembly.unit,
+                'custom_unit': assembly.custom_unit,
+                'display_unit': assembly.display_unit,
+                'dimensions': {
+                    'length': assembly.length or '',
+                    'height': assembly.height or '',
+                    'width': assembly.width or '',
+                    'depth': assembly.depth or '',
+                    'j_dimension': assembly.j_dimension or '',
+                    'radius': assembly.radius or '',
+                    'diameter': assembly.diameter or '',
+                    'b_dimension': assembly.b_dimension or '',
+                    'f_dimension': assembly.f_dimension or '',
+                    'pd_dimension': assembly.pd_dimension or '',
+                    'd_dimension': assembly.d_dimension or '',
+                    'c_dimension': assembly.c_dimension or '',
+                    'bd_dimension': assembly.bd_dimension or '',
+                    't_diameter': assembly.t_diameter or '',
+                    't_dimension': assembly.t_dimension or '',
+                    's_dimension': assembly.s_dimension or '',
+                    's_diameter': assembly.s_diameter or '',
+                    'bd_diameter': assembly.bd_diameter or '',
+                }
+            }
+        }
+        
+        return JsonResponse(data)
+    except Assembly3DModel.DoesNotExist:
+        return JsonResponse({'success': False, 'error': 'Assembly not found'})
+
+
+@require_http_methods(["DELETE"])
+def delete_3d_model(request, model_id):
+    """API endpoint to delete a 3D model"""
+    company_name = request.session.get('company_name')
+    
+    if not company_name:
+        return JsonResponse({'success': False, 'error': 'No company selected'})
+    
+    company = get_object_or_404(Company, name=company_name)
+    
+    try:
+        assembly = Assembly3DModel.objects.get(id=model_id, company=company)
+        assembly_name = assembly.name
+        assembly.delete()
+        
+        return JsonResponse({
+            'success': True,
+            'message': f'3D model "{assembly_name}" deleted successfully!'
+        })
+    except Assembly3DModel.DoesNotExist:
+        return JsonResponse({'success': False, 'error': 'Assembly not found'})
+
 
 
 from rest_framework.views import APIView
@@ -3227,25 +3670,7 @@ def view_removals(request):
     removed_data = DeletedMaterialOrder.objects.values('material_order__mn').annotate(total_qty=Sum('qty'))
     return render(request, 'app2/tab5.html', {'active_data': active_data, 'removed_data': removed_data})
 
-def get_part_description(request):
-    part_number = request.GET.get('part_number')
-    company_name = request.GET.get('company_name')
-    
-    if not part_number or not company_name:
-        return JsonResponse({'error': 'Missing parameters'}, status=400)
-    
-    try:
-        part = PartCatalog.objects.get(
-            part_number=part_number,
-            company__name=company_name
-        )
-        return JsonResponse({
-            'description': part.part_description or ''
-        })
-    except PartCatalog.DoesNotExist:
-        return JsonResponse({'description': ''})
-    except Exception as e:
-        return JsonResponse({'error': str(e)}, status=500)
+
 
 
 from .models import Coversheet
@@ -3738,88 +4163,75 @@ def edit_general_catalog(request, pk):
         'company_names': [(c.name, c.name) for c in Company.objects.all()],
     })
 
-def upload_cutsheet(request):
-    success_message = None
-    error_message = None
+from django.shortcuts import render, redirect
+from django.contrib import messages
 
+def upload_cutsheet(request):
     # Get the selected company name from GET or session
     company_name = request.GET.get('company_name') or request.session.get('company_name')
     if company_name:
         request.session['company_name'] = company_name
-    
-    # Get company object
-    company = get_object_or_404(Company, name=company_name) if company_name else None
 
     # Retrieve all company names
     companies = Company.objects.all()
     company_names = [(company.name, company.name) for company in companies]
 
     if request.method == 'POST':
-        # Handle form submission
-        cutsheet_file = request.FILES.get('cutsheet_file')
-        part_no = request.POST.get('part_no')
-        name = request.POST.get('name')
-        drawing_no = request.POST.get('drawing_no', '')
+        form = UploadCutsheet(request.POST, request.FILES)
+        if form.is_valid():
+            try:
+                # Get form data
+                cutsheet_file = form.cleaned_data['cutsheet_file']  # Changed from pdf_file
+                part_no = form.cleaned_data['part_no']
+                name = form.cleaned_data['name']
+                drawing_no = form.cleaned_data.get('drawing_no', '')
+                
+                # Get the company object
+                company = None
+                if company_name:
+                    try:
+                        company = Company.objects.get(name=company_name)
+                    except Company.DoesNotExist:
+                        messages.error(request, 'Selected company does not exist.')
+                        return render(request, 'app2/upload_cutsheet1.html', {
+                            'form': form,
+                            'company_name': company_name,
+                            'company_names': company_names,
+                        })
+                else:
+                    # If no company is selected, you might want to handle this case
+                    messages.error(request, 'Please select a company.')
+                    return render(request, 'app2/upload_cutsheet1.html', {
+                        'form': form,
+                        'company_name': company_name,
+                        'company_names': company_names,
+                    })
 
-        if not all([cutsheet_file, part_no, name, company]):
-            error_message = 'Please fill all required fields and select a company.'
+                # Create and save the CutsheetCatalog instance
+                cutsheet = CutsheetCatalog(
+                    part_no=part_no,
+                    name=name,
+                    drawing_no=drawing_no,
+                    file=cutsheet_file,
+                    company=company
+                )
+                cutsheet.save()  # This will auto-detect file_type and save to media folder
+                
+                # Add success message
+                messages.success(request, 'Cutsheet uploaded successfully!')
+                
+                # Redirect to cutsheet list page
+                return redirect('cutsheet_list1')
+                
+            except Exception as e:
+                messages.error(request, f'Error uploading cutsheet: {str(e)}')
         else:
-            file_extension = os.path.splitext(cutsheet_file.name)[1].lower()
-            
-            # Define supported file types
-            SUPPORTED_EXTENSIONS = ['.pdf', '.xlsx', '.xls', '.csv', '.docx', '.jpg', '.jpeg', '.png']
-            
-            if file_extension not in SUPPORTED_EXTENSIONS:
-                error_message = f'Unsupported file type. Supported types: {", ".join(SUPPORTED_EXTENSIONS)}'
-            else:
-                try:
-                    # Map extension to file type
-                    extension_to_type = {
-                        '.pdf': 'pdf',
-                        '.docx': 'docx',
-                        '.doc': 'docx',
-                        '.xlsx': 'excel',
-                        '.xls': 'excel',
-                        '.csv': 'csv',
-                        '.jpg': 'image',
-                        '.jpeg': 'image',
-                        '.png': 'image'
-                    }
-                    
-                    file_type = extension_to_type.get(file_extension, 'pdf')
-                    
-                    # Create CutsheetCatalog entry
-                    CutsheetCatalog.objects.create(
-                        part_no=part_no,
-                        name=name,
-                        drawing_no=drawing_no or part_no,  # Use part_no if drawing_no not provided
-                        file=cutsheet_file,
-                        file_type=file_type,
-                        company=company
-                    )
-                    
-                    # Save file in organized folder structure
-                    if company_name:
-                        target_folder = os.path.join(settings.MEDIA_ROOT, 'Catalog_Cutsheets', company_name)
-                    else:
-                        target_folder = os.path.join(settings.MEDIA_ROOT, 'Catalog_Cutsheets')
-                    
-                    os.makedirs(target_folder, exist_ok=True)
-                    
-                    # Save the file
-                    file_path = os.path.join(target_folder, cutsheet_file.name)
-                    with open(file_path, 'wb') as destination:
-                        for chunk in cutsheet_file.chunks():
-                            destination.write(chunk)
-                    
-                    success_message = f'{file_type.upper()} Cutsheet uploaded successfully!'
-                    
-                except Exception as e:
-                    error_message = f'Error uploading file: {str(e)}'
+            messages.error(request, 'Invalid form submission. Please check your inputs.')
+    else:
+        form = UploadCutsheet()
 
     return render(request, 'app2/upload_cutsheet1.html', {
-        'success_message': success_message,
-        'error_message': error_message,
+        'form': form,
         'company_name': company_name,
         'company_names': company_names,
     })

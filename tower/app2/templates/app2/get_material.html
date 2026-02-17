@@ -272,15 +272,22 @@
                         </td>
                          <td>
                             {% if data.has_file %}
-                                {% with ext=data.assembly.assembly_file.name|slice:"-4:"|lower %}
-                                    <a href="{{ data.assembly.assembly_file.url }}" 
-                                    {% if ext == '.pdf' %}target="_blank"{% else %}download{% endif %}
-                                    class="file-icon" title="{% if ext == '.pdf' %}PDF File{% else %}Excel File{% endif %}">
-                                        {% if ext == '.pdf' %}
-                                            <i class="fas fa-file-pdf"></i>
+                                {% with file_name=data.assembly.assembly_file.name|lower %}
+                                    <a href="{% url 'view_assembly_file' data.assembly.pk %}"
+                                    target="_blank"
+                                    class="file-icon"
+                                    title="View File">
+
+                                        {% if file_name|slice:"-4:" == ".pdf" %}
+                                            <i class="fas fa-file-pdf pdf-icon"></i>
+                                        {% elif file_name|slice:"-4:" == ".csv" %}
+                                            <i class="fas fa-file-csv excel-icon"></i>
+                                        {% elif file_name|slice:"-4:" == ".xls" or file_name|slice:"-5:" == ".xlsx" %}
+                                            <i class="fas fa-file-excel excel-icon"></i>
                                         {% else %}
-                                            <i class="fas fa-file-excel"></i>
+                                            <i class="fas fa-file"></i>
                                         {% endif %}
+
                                     </a>
                                 {% endwith %}
                             {% else %}
@@ -289,6 +296,7 @@
                                 </span>
                             {% endif %}
                         </td>
+
                         <td>
                             <div class="dropdowna">
                                 <button class="dropdown-btna">...</button>

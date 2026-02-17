@@ -1,0 +1,590 @@
+{% extends 'app2/base.html' %}
+{% load static %}
+
+{% block title %}Edit 3D Model - {{ assembly.name }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .edit-container {
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        overflow: hidden;
+    }
+
+    .page-header {
+        background: linear-gradient(135deg, var(--primary-blue) 0%, var(--dark-blue) 100%);
+        color: white;
+        padding: 1rem;
+        margin-bottom: 0;
+    }
+
+    .model-preview-section {
+        background: #f8fafc;
+        padding: 2rem;
+        border-right: 2px solid #e2e8f0;
+        height: 100%;
+        min-height: 600px;
+    }
+
+    .preview-container {
+        width: 100%;
+        height: 400px;
+        background: white;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 2px solid #e2e8f0;
+        overflow: hidden;
+        margin-bottom: 1.5rem;
+    }
+
+    .preview-container canvas {
+        width: 100% !important;
+        height: 100% !important;
+    }
+
+    .model-info-card {
+        background: white;
+        padding: 1.5rem;
+        border-radius: 8px;
+        border: 2px solid #e2e8f0;
+    }
+
+    .info-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 0.75rem 0;
+        border-bottom: 1px solid #edf2f7;
+    }
+
+    .info-row:last-child {
+        border-bottom: none;
+    }
+
+    .info-label {
+        font-weight: 600;
+        color: #4a5568;
+    }
+
+    .info-value {
+        color: #718096;
+    }
+
+    .form-section {
+        padding: 2rem;
+    }
+
+    .section-title {
+        font-size: 1.25rem;
+        font-weight: 600;
+        color: #2d3748;
+        margin-bottom: 1.5rem;
+        padding-bottom: 0.75rem;
+        border-bottom: 2px solid #e2e8f0;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .section-title i {
+        color: #667eea;
+    }
+
+    .form-group {
+        margin-bottom: 1.5rem;
+    }
+
+    .form-group label {
+        font-weight: 600;
+        color: #4a5568;
+        margin-bottom: 0.5rem;
+        display: block;
+    }
+
+    .form-control {
+        border-radius: 8px;
+        border: 2px solid #e2e8f0;
+        padding: 0.75rem;
+        transition: all 0.3s ease;
+    }
+
+    .form-control:focus {
+        border-color: #667eea;
+        box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        outline: none;
+    }
+
+    .dimension-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+        gap: 1rem;
+    }
+
+    .btn-save {
+        background: #48bb78;
+        color: white;
+        border: none;
+        padding: 0.75rem 2rem;
+        border-radius: 8px;
+        font-weight: 600;
+        transition: all 0.3s ease;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .btn-save:hover {
+        background: #38a169;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(72, 187, 120, 0.3);
+    }
+
+    .btn-cancel {
+        background: #718096;
+        color: white;
+        border: none;
+        padding: 0.75rem 2rem;
+        border-radius: 8px;
+        font-weight: 600;
+        transition: all 0.3s ease;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        text-decoration: none;
+    }
+
+    .btn-cancel:hover {
+        background: #4a5568;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(113, 128, 150, 0.3);
+        color: white;
+    }
+
+    .file-upload-area {
+        border: 2px dashed #cbd5e0;
+        border-radius: 8px;
+        padding: 2rem;
+        text-align: center;
+        transition: all 0.3s ease;
+        cursor: pointer;
+        background: #f7fafc;
+    }
+
+    .file-upload-area:hover {
+        border-color: #667eea;
+        background: #edf2f7;
+    }
+
+    .file-upload-area.dragover {
+        border-color: #667eea;
+        background: #e6f2ff;
+    }
+
+    .current-file {
+        background: #e6fffa;
+        border: 2px solid #81e6d9;
+        padding: 1rem;
+        border-radius: 8px;
+        margin-bottom: 1rem;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .current-file i {
+        color: #38b2ac;
+        font-size: 1.5rem;
+    }
+
+    .errorlist {
+        list-style: none;
+        padding: 0;
+        margin: 0.5rem 0 0 0;
+    }
+
+    .errorlist li {
+        color: #f56565;
+        font-size: 0.875rem;
+        padding: 0.25rem 0;
+    }
+
+    .form-group.has-error .form-control {
+        border-color: #fc8181;
+    }
+
+    .back-button {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 16px;
+        background: rgba(255, 255, 255, 0.15);
+        color: #ffffff;
+        text-decoration: none;
+        border-radius: 8px;
+        font-size: 14px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        border: 1px solid rgba(255, 255, 255, 0.3);
+    }
+
+    .back-button:hover {
+        background: #1252a7;
+        color: white;
+    }
+
+    .alert {
+        border-radius: 8px;
+        border: none;
+        padding: 1rem 1.5rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .custom-unit-field {
+        display: none;
+    }
+
+    .custom-unit-field.show {
+        display: block;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Page Header -->
+    <div class="edit-container">
+        <div class="page-header">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h2 class="mb-2"><i class="fas fa-edit"></i> Edit 3D Model</h2>
+                    <p class="mb-0 opacity-90">Update assembly details and properties</p>
+                </div>
+                <a href="{% url 'edit_3d_model_list' %}" class="back-button">
+                    <i class="fas fa-arrow-left"></i> Back to List
+                </a>
+            </div>
+        </div>
+
+        <!-- Messages -->
+        {% if messages %}
+            <div class="px-4 pt-3">
+                {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                        {{ message }}
+                        <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                            <span aria-hidden="true">&times;</span>
+                        </button>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        <div class="row g-0">
+           
+            <!-- Right Side: Edit Form -->
+            <div class="col-md-8">
+                <div class="form-section">
+                    <form method="post" enctype="multipart/form-data" id="editForm">
+                        {% csrf_token %}
+                        
+                        <!-- Basic Information -->
+                        <h3 class="section-title">
+                            <i class="fas fa-info-circle"></i>
+                            Basic Information
+                        </h3>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group {% if form.name.errors %}has-error{% endif %}">
+                                    <label for="{{ form.name.id_for_label }}">
+                                        Model Name <span class="text-danger">*</span>
+                                    </label>
+                                    {{ form.name }}
+                                    {% if form.name.errors %}
+                                        <ul class="errorlist">
+                                            {% for error in form.name.errors %}
+                                                <li>{{ error }}</li>
+                                            {% endfor %}
+                                        </ul>
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="form-group {% if form.part_type.errors %}has-error{% endif %}">
+                                    <label for="{{ form.part_type.id_for_label }}">
+                                        Part Type <span class="text-danger">*</span>
+                                    </label>
+                                    {{ form.part_type }}
+                                    {% if form.part_type.errors %}
+                                        <ul class="errorlist">
+                                            {% for error in form.part_type.errors %}
+                                                <li>{{ error }}</li>
+                                            {% endfor %}
+                                        </ul>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-4">
+                                <div class="form-group {% if form.strength.errors %}has-error{% endif %}">
+                                    <label for="{{ form.strength.id_for_label }}">
+                                        Strength <span class="text-danger">*</span>
+                                    </label>
+                                    {{ form.strength }}
+                                    {% if form.strength.errors %}
+                                        <ul class="errorlist">
+                                            {% for error in form.strength.errors %}
+                                                <li>{{ error }}</li>
+                                            {% endfor %}
+                                        </ul>
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <div class="col-md-4">
+                                <div class="form-group {% if form.unit.errors %}has-error{% endif %}">
+                                    <label for="{{ form.unit.id_for_label }}">
+                                        Unit <span class="text-danger">*</span>
+                                    </label>
+                                    {{ form.unit }}
+                                    {% if form.unit.errors %}
+                                        <ul class="errorlist">
+                                            {% for error in form.unit.errors %}
+                                                <li>{{ error }}</li>
+                                            {% endfor %}
+                                        </ul>
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <div class="col-md-4">
+                                <div class="form-group custom-unit-field {% if form.unit.value == 'CUSTOM' %}show{% endif %} {% if form.custom_unit.errors %}has-error{% endif %}">
+                                    <label for="{{ form.custom_unit.id_for_label }}">
+                                        Custom Unit Name
+                                    </label>
+                                    {{ form.custom_unit }}
+                                    {% if form.custom_unit.errors %}
+                                        <ul class="errorlist">
+                                            {% for error in form.custom_unit.errors %}
+                                                <li>{{ error }}</li>
+                                            {% endfor %}
+                                        </ul>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 3D Model File -->
+                        <div class="form-group">
+                            <label>3D Model File (GLB)</label>
+                            
+                            {% if assembly.glb_file %}
+                                <div class="current-file">
+                                    <i class="fas fa-file-alt"></i>
+                                    <div>
+                                        <strong>Current File:</strong>
+                                        <span>{{ assembly.glb_file.name|slice:"17:" }}</span>
+                                        <br>
+                                        <small class="text-muted">Upload a new file to replace it</small>
+                                    </div>
+                                </div>
+                            {% endif %}
+
+                            <div class="file-upload-area" id="fileUploadArea">
+                                <i class="fas fa-cloud-upload-alt" style="font-size: 2.5rem; color: #a0aec0; margin-bottom: 1rem;"></i>
+                                <p class="mb-2"><strong>Click to upload</strong> or drag and drop</p>
+                                <p class="text-muted small mb-0">GLB files only</p>
+                                {{ form.glb_file }}
+                            </div>
+                        </div>
+
+                        <!-- Dimensions -->
+                        <h3 class="section-title mt-4">
+                            <i class="fas fa-ruler-combined"></i>
+                            Dimensions
+                        </h3>
+
+                        <div class="dimension-grid">
+                            {% for field in form %}
+                                {% if 'dimension' in field.name or field.name in 'length,height,width,depth,radius,diameter' %}
+                                    <div class="form-group">
+                                        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                                        {{ field }}
+                                    </div>
+                                {% endif %}
+                            {% endfor %}
+                        </div>
+
+                        <!-- Form Actions -->
+                        <div class="mt-4 pt-3 border-top">
+                            <button type="submit" class="btn-save">
+                                <i class="fas fa-save"></i> Save Changes
+                            </button>
+                            <a href="{% url 'edit_3d_model_list' %}" class="btn-cancel ml-2">
+                                <i class="fas fa-times"></i> Cancel
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/three@0.150.1/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.150.1/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.150.1/examples/js/controls/OrbitControls.js"></script>
+
+<script>
+    // Initialize 3D Model Preview
+    {% if assembly.glb_file %}
+    document.addEventListener('DOMContentLoaded', function() {
+        const canvas = document.getElementById('previewCanvas');
+        const modelUrl = "{{ assembly.glb_file.url }}";
+        
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0xffffff);
+        
+        const camera = new THREE.PerspectiveCamera(45, canvas.offsetWidth / canvas.offsetHeight, 0.1, 1000);
+        camera.position.set(3, 3, 3);
+        
+        const renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
+        renderer.setSize(canvas.offsetWidth, canvas.offsetHeight);
+        
+        // Lighting
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+        scene.add(ambientLight);
+        
+        const directionalLight1 = new THREE.DirectionalLight(0xffffff, 0.8);
+        directionalLight1.position.set(5, 5, 5);
+        scene.add(directionalLight1);
+        
+        const directionalLight2 = new THREE.DirectionalLight(0xffffff, 0.4);
+        directionalLight2.position.set(-5, 3, -5);
+        scene.add(directionalLight2);
+        
+        // Controls
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+        
+        // Load Model
+        const loader = new THREE.GLTFLoader();
+        loader.load(modelUrl, function(gltf) {
+            const model = gltf.scene;
+            
+            // Center and scale model
+            const box = new THREE.Box3().setFromObject(model);
+            const center = box.getCenter(new THREE.Vector3());
+            const size = box.getSize(new THREE.Vector3());
+            const maxDim = Math.max(size.x, size.y, size.z);
+            const scale = 2 / maxDim;
+            
+            model.scale.multiplyScalar(scale);
+            model.position.sub(center.multiplyScalar(scale));
+            
+            scene.add(model);
+            
+            // Animation loop
+            function animate() {
+                requestAnimationFrame(animate);
+                controls.update();
+                renderer.render(scene, camera);
+            }
+            animate();
+        });
+        
+        // Handle window resize
+        window.addEventListener('resize', function() {
+            camera.aspect = canvas.offsetWidth / canvas.offsetHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(canvas.offsetWidth, canvas.offsetHeight);
+        });
+    });
+    {% endif %}
+
+    // Custom Unit Toggle
+    const unitSelect = document.getElementById('{{ form.unit.id_for_label }}');
+    const customUnitField = document.querySelector('.custom-unit-field');
+    
+    if (unitSelect) {
+        unitSelect.addEventListener('change', function() {
+            if (this.value === 'CUSTOM') {
+                customUnitField.classList.add('show');
+            } else {
+                customUnitField.classList.remove('show');
+            }
+        });
+    }
+
+    // File Upload Handling
+    const fileInput = document.getElementById('{{ form.glb_file.id_for_label }}');
+    const fileUploadArea = document.getElementById('fileUploadArea');
+    
+    if (fileInput && fileUploadArea) {
+        // Click to upload
+        fileUploadArea.addEventListener('click', function(e) {
+            if (e.target !== fileInput) {
+                fileInput.click();
+            }
+        });
+        
+        // Drag and drop
+        fileUploadArea.addEventListener('dragover', function(e) {
+            e.preventDefault();
+            fileUploadArea.classList.add('dragover');
+        });
+        
+        fileUploadArea.addEventListener('dragleave', function() {
+            fileUploadArea.classList.remove('dragover');
+        });
+        
+        fileUploadArea.addEventListener('drop', function(e) {
+            e.preventDefault();
+            fileUploadArea.classList.remove('dragover');
+            
+            const files = e.dataTransfer.files;
+            if (files.length > 0 && files[0].name.endsWith('.glb')) {
+                fileInput.files = files;
+                updateFileDisplay(files[0].name);
+            }
+        });
+        
+        // File input change
+        fileInput.addEventListener('change', function() {
+            if (this.files.length > 0) {
+                updateFileDisplay(this.files[0].name);
+            }
+        });
+    }
+    
+    function updateFileDisplay(filename) {
+        const uploadArea = document.getElementById('fileUploadArea');
+        uploadArea.innerHTML = `
+            <i class="fas fa-check-circle" style="font-size: 2.5rem; color: #48bb78; margin-bottom: 1rem;"></i>
+            <p class="mb-0"><strong>Selected:</strong> ${filename}</p>
+            <p class="text-muted small mt-1">Click to change file</p>
+        `;
+    }
+
+    // Form validation
+    document.getElementById('editForm').addEventListener('submit', function(e) {
+        const unitValue = document.getElementById('{{ form.unit.id_for_label }}').value;
+        const customUnitInput = document.getElementById('{{ form.custom_unit.id_for_label }}');
+        
+        if (unitValue === 'CUSTOM' && !customUnitInput.value.trim()) {
+            e.preventDefault();
+            alert('Please enter a custom unit name when CUSTOM unit is selected.');
+            customUnitInput.focus();
+            return false;
+        }
+    });
+</script>
+{% endblock %}

@@ -165,22 +165,24 @@
     
 .button-container {
     display: flex;
-    flex-wrap: wrap; /* Allows buttons to wrap */
-    gap: 10px;
-    margin-top: 20px;
+    flex-wrap: nowrap;           /* Keep all buttons in one line */
+    gap: 20px;                    /* Reduced gap */
+    margin-top: 10px;
+    justify-content: flex-start;
+    align-items: center;
 }
 
 #assembly-form button[type="button"] {
     background-color: #4CAF50;
     color: white;
-    padding: 10px 20px;
+    padding: 6px 12px;           /* Decreased padding */
     border: none;
-    border-radius: 5px;
+    border-radius: 4px;          /* Slightly smaller radius */
     cursor: pointer;
     text-align: center;
     font-weight: bold;
-    flex: 1; /* Make buttons flex items */
-    min-width: 120px; /* Minimum width for buttons */
+    font-size: 13px;             /* Slightly smaller text */
+    white-space: nowrap;         /* Prevent text wrapping */
 }
 
 #assembly-form button[type="button"]:hover {
@@ -188,8 +190,17 @@
 }
 
 .view-btn {
-    background-color: #afafafff !important;
+    background-color: #afafaf !important;
 }
+
+.add-model-btn {
+    background-color: #0056b3 !important;
+}
+
+.edit-model-btn {
+    background-color: #ff9800 !important;   /* Orange color for edit */
+}
+
 
 #canvas-container {
     display: flex;
@@ -798,6 +809,9 @@
                     <button type="button" onclick="exportGLB(false)">Export As GLB</button>
                     <button type="button" class="add-model-btn" onclick="window.location.href='/add_3d_model/'">
                         Add 3D Model
+                    </button>
+                    <button type="button" class="edit-model-btn" onclick="window.location.href='{% url 'edit_3d_model_list' %}'">
+                        Edit 3D Model
                     </button>
                 </div>
             </form>
@@ -1922,28 +1936,28 @@ function getCookie(name) {
         let selectedCount = 0;
 
         document.getElementById('part-type').addEventListener('change', function() {
-    const partType = this.value;
-    const partItemsContainer = document.getElementById('part-items-container');
+            const partType = this.value;
+            const partItemsContainer = document.getElementById('part-items-container');
 
-    partItemsContainer.innerHTML = ''; 
-    if (!partType) return;
+            partItemsContainer.innerHTML = ''; 
+            if (!partType) return;
 
-    // Fetch 3D models from backend
-    fetch(`/get_3d_models/?part_type=${partType}`)
-        .then(response => response.json())
-        .then(data => {
-            if (data.success) {
-                displayBackendModels(data.models, partType, partItemsContainer);
-            } else {
-                // Fallback to hardcoded options if no backend models
-                displayHardcodedOptions(partType, partItemsContainer);
-            }
-        })
-        .catch(error => {
-            console.error('Error fetching 3D models:', error);
-            displayHardcodedOptions(partType, partItemsContainer);
+            // Fetch 3D models from backend
+            fetch(`/get_3d_models/?part_type=${partType}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        displayBackendModels(data.models, partType, partItemsContainer);
+                    } else {
+                        // Fallback to hardcoded options if no backend models
+                        displayHardcodedOptions(partType, partItemsContainer);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error fetching 3D models:', error);
+                    displayHardcodedOptions(partType, partItemsContainer);
+                });
         });
-});
 
         function handleTotalQuantityChange() {
                 totalQuantity = parseInt(this.value) || 0;

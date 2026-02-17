@@ -52,6 +52,7 @@ urlpatterns = [
     path('add_material/', views.add_material, name='add_material'),
     
     path('material_order/', views.get_material, name='get_material'),
+    path('assembly/view-file/<int:pk>/',views.view_assembly_file,name='view_assembly_file'),
     path('edit_material/<int:pk>/', views.edit_material, name='edit_material'),
     path('delete_material/<int:pk>/', views.delete_material, name='delete_material'),
     path('c1/', views.save_assembly, name='c1'),
@@ -60,6 +61,10 @@ urlpatterns = [
     path('save_dimensions/', views.save_dimensions, name='save_dimensions'),
     path('add_3d_model/', views.add_3d_model, name='add_3d_model'),
     path('get_3d_models/', views.get_3d_models_by_type, name='get_3d_models'),
+    path('edit-3d-model/', views.edit_3d_model_list, name='edit_3d_model_list'),
+    path('edit-3d-model/<int:model_id>/', views.edit_3d_model, name='edit_3d_model'),
+    path('api/assembly-details/<int:model_id>/', views.get_assembly_details, name='get_assembly_details'),
+    path('api/delete-3d-model/<int:model_id>/', views.delete_3d_model, name='delete_3d_model'),
     path('bulk_upload_glb/', BulkUploadGLB.as_view()),
     path('companies/', CompanyListAPIView.as_view(), name='company-list'),
     # Keep your existing ID-based URL if needed elsewhere
@@ -83,6 +88,8 @@ urlpatterns = [
     path('upload_coversheet/', views.upload_coversheet, name='upload_coversheet'),
     path('edit_assembly_part/<int:part_id>/', views.edit_assembly_part, name='edit_assembly_part'),
     path('add_assembly_part/<int:assembly_idd>/', views.add_assembly_part, name='add_assembly_part'),
+    path('get-part-description/', views.get_part_description, name='get_part_description'),
+    path('assembly-part/<int:pk>/view-cutsheet/', views.view_assembly_cutsheet, name='view_assembly_cutsheet'),
     path('clear-highlight/<int:material_order_id>/', views.clear_highlight, name='clear_highlight'),
     path('assembly/', views.import_assembly_list, name='assembly_list'),
     path('assembly/upload/', views.upload_import_assembly, name='upload_assembly'),

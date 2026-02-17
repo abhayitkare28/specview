@@ -234,6 +234,106 @@
         }
     }
 
+    #confirm_modal {
+    /* Overlay covering entire screen */
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.5); /* Semi-transparent dark background */
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000; /* Ensure it's on top of other content */
+}
+
+#confirm_modal > div {
+    /* Modal box styling */
+    background-color: white;
+    padding: 30px;
+    border-radius: 8px;
+    box-shadow: 0 5px 20px rgba(0, 0, 0, 0.2);
+    max-width: 400px;
+    width: 90%; /* Responsive */
+    text-align: center;
+}
+
+#confirm_modal p {
+    /* Message styling */
+    margin-bottom: 25px;
+    font-size: 16px;
+    line-height: 1.5;
+    color: #333;
+}
+
+#confirm_modal button {
+    /* Button styling */
+    padding: 10px 24px;
+    margin: 0 10px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    transition: all 0.2s ease;
+}
+
+#confirm_modal button:first-of-type {
+    /* Yes button */
+    background-color: #0056b3;
+    color: white;
+}
+
+#confirm_modal button:first-of-type:hover {
+    background-color: #014792;
+}
+
+#confirm_modal button:last-of-type {
+    /* No button */
+    background-color: #f8f9fa;
+    color: #333;
+    border: 1px solid #dee2e6;
+}
+
+#confirm_modal button:last-of-type:hover {
+    background-color: #e2e6ea;
+}
+
+#confirm_modal button:focus {
+    /* Accessibility focus state */
+    outline: 2px solid #0056b3;
+    outline-offset: 2px;
+}
+
+/* Animation for modal appearance */
+#confirm_modal {
+    animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+#confirm_modal > div {
+    animation: slideUp 0.3s ease;
+}
+
+@keyframes slideUp {
+    from {
+        transform: translateY(20px);
+        opacity: 0;
+    }
+    to {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
 
 
     </style>
@@ -282,35 +382,27 @@
 
             <label for="unit">Unit:</label>
             <select id="unit" name="unit" onchange="toggleCustomUnit()">
-                <option value="EA">EA (Each)</option>
-                <option value="KG">KG (Kilogram)</option>
-                <option value="LBS">LBS (Pounds)</option>
-                <option value="FT">FT (Feet)</option>
-                <option value="IN">IN (Inches)</option>
-                <option value="CUSTOM">Custom</option>
+                <option value="EA" {% if form_data.unit == 'EA' %}selected{% endif %}>EA (Each)</option>
+                <option value="KG" {% if form_data.unit == 'KG' %}selected{% endif %}>KG (Kilogram)</option>
+                <option value="LBS" {% if form_data.unit == 'LBS' %}selected{% endif %}>LBS (Pounds)</option>
+                <option value="FT" {% if form_data.unit == 'FT' %}selected{% endif %}>FT (Feet)</option>
+                <option value="IN" {% if form_data.unit == 'IN' %}selected{% endif %}>IN (Inches)</option>
+                <option value="CUSTOM" {% if form_data.unit == 'CUSTOM' %}selected{% endif %}>Custom</option>
             </select><br>
+
             <label for="custom_unit" id="custom_unit_label" style="display: none;">Custom Unit:</label>
-            <input type="text" id="custom_unit" name="custom_unit" style="display: none;"><br>
+            <input type="text" id="custom_unit" name="custom_unit" value="{{ form_data.custom_unit|default:'' }}"<br>
+
             <label for="qty">Quantity:</label>
             <input type="number" id="qty" name="qty" required><br>
             <label for="no_of_assemblies">No of Assemblies:</label>
-            <input type="number" id="no_of_assemblies" name="no_of_assemblies" required value="{{ total }}"><br>
+            <input type="number" id="no_of_assemblies" name="no_of_assemblies" required value="{{ total }}" readonly><br>
             <label for="assembly_total">Assembly Total:</label>
             <input type="number" step="0.01" id="assembly_total" name="assembly_total" value="0" readonly><br>
             
             <label for="cutsheet">Cutsheet:</label>
-            <input type="file" id="cutsheet" name="cutsheet" accept=".pdf"><br>
-            {% if assembly_part.cutsheet %}
-                <p>Current file: <a href="{{ assembly_part.cutsheet.url }}" target="_blank">{{ assembly_part.cutsheet.name }}</a></p>
-            {% endif %}
-            <p class="help-text">
-                {% if assembly_part.part_number %}
-                    PDFs should be named as: {{ assembly_part.part_number }}.pdf
-                {% else %}
-                    When saving, the cutsheet will be stored as [partnumber].pdf in the catalog
-                {% endif %}
-            </p>
-
+            <input type="file" id="cutsheet" name="cutsheet" accept=".pdf,.xlsx,.xls,.csv"><br>
+            
             <input type="hidden" name="action" value="">
 
             <div class="button-container">
@@ -373,11 +465,17 @@ function toggleCatalog() {
     document.getElementById('catalog_select').style.display = checked ? 'block' : 'none';
     const partInput = document.getElementById('part_number');
     const cutsheetInput = document.getElementById('cutsheet');
+    const descriptionInput = document.getElementById('part_description');
+    
     partInput.disabled = checked;
     cutsheetInput.disabled = checked;
+    // Don't disable description - allow it to be auto-filled and edited
+    // descriptionInput.disabled = checked;  // ❌ Remove this line
+    
     if (!checked) {
         partInput.value = '';
         cutsheetInput.value = '';
+        descriptionInput.value = '';  // Clear description when unchecked
     }
 }
 
@@ -417,6 +515,17 @@ document.getElementById('cutsheet').addEventListener('change', function(e) {
         const fileName = this.files[0].name;
         const partNumber = document.getElementById('part_number').value;
         
+        // Get file extension
+        const ext = fileName.split('.').pop().toLowerCase();
+        const allowedExts = ['pdf', 'xlsx', 'xls', 'csv'];
+        
+        // Validate file type
+        if (!allowedExts.includes(ext)) {
+            alert('Only PDF, Excel (.xlsx, .xls), and CSV files are allowed.');
+            this.value = ''; // Clear the file input
+            return;
+        }
+        
         // Create or update the filename display
         let preview = document.getElementById('cutsheet-preview');
         if (!preview) {
@@ -429,13 +538,14 @@ document.getElementById('cutsheet').addEventListener('change', function(e) {
         
         // Suggest proper naming if part number exists
         if (partNumber) {
-            const suggestedName = `${partNumber}.pdf`;
+            const suggestedName = `${partNumber}.${ext}`;
             if (fileName !== suggestedName) {
                 preview.innerHTML += `<br><span class="suggestion">Suggested name: ${suggestedName}</span>`;
             }
         }
     }
 });
+
 
 document.getElementById('part_number').addEventListener('change', function() {
     if (!document.getElementById('use_existing').checked) {
@@ -449,11 +559,28 @@ document.getElementById('part_number').addEventListener('change', function() {
     }
 });
 
-// Auto-fill part number on catalog change
 document.addEventListener('DOMContentLoaded', () => {
     const form = document.querySelector('form');
     const catalogSelect = document.getElementById('selected_part_no');
     const partInput = document.getElementById('part_number');
+    const descriptionInput = document.getElementById('part_description');
+    
+    // Get CSRF token
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+    const csrftoken = getCookie('csrftoken');
     
     // Ensure disabled fields are included in form submission
     form.addEventListener('submit', function() {
@@ -466,7 +593,45 @@ document.addEventListener('DOMContentLoaded', () => {
     if (catalogSelect) {
         catalogSelect.addEventListener('change', () => {
             const selectedOption = catalogSelect.options[catalogSelect.selectedIndex];
-            partInput.value = selectedOption.value;  // Auto-fill part number
+            const selectedPartNo = selectedOption.value;
+            
+            console.log('Selected part number:', selectedPartNo);
+            
+            partInput.value = selectedPartNo;
+            
+            // Fetch and auto-fill part description via AJAX with CSRF token
+            const url = `/get-part-description/?part_no=${encodeURIComponent(selectedPartNo)}`;
+            console.log('Fetching from URL:', url);
+            
+            fetch(url, {
+                method: 'GET',
+                headers: {
+                    'X-CSRFToken': csrftoken,
+                    'Content-Type': 'application/json',
+                },
+                credentials: 'same-origin'
+            })
+                .then(response => {
+                    console.log('Response status:', response.status);
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    console.log('Received data:', data);
+                    if (data.description) {
+                        descriptionInput.value = data.description;
+                        console.log('Description set to:', data.description);
+                    } else {
+                        console.log('No description found');
+                        descriptionInput.value = '';
+                    }
+                })
+                .catch(error => {
+                    console.error('Error fetching part description:', error);
+                    alert('Error fetching part description: ' + error.message);
+                });
         });
     }
 });
